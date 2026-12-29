@@ -21,11 +21,34 @@ jobs:
       - name: Dar permisos a Gradle
         run: chmod +x ./gradlew
 
-      - name: Compilar APK
+      - name: Restaurar llave fija (Keystore)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > mi-llave.keystore
+
+      - name: Compilar APK sin firmar
         run: ./gradlew assembleDebug
+
+      - name: Firmar APK con llave fija
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          APK_IN=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$APK_IN" app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks mi-llave.keystore \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass pass:"$KEYSTORE_PASSWORD" \
+            --key-pass pass:"$KEY_PASSWORD" \
+            --out app-debug-firmado.apk \
+            app-aligned.apk
 
       - name: Subir APK listo para instalar
         uses: actions/upload-artifact@v4
         with:
           name: StrykerOSS-Custom-Debug
-          path: app/build/outputs/apk/debug/*.apk
+          path: app-debug-firmado.apk
