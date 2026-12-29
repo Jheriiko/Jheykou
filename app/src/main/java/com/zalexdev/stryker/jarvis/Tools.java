@@ -1,0 +1,341 @@
+package com.zalexdev.stryker.jarvis;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.admin.DevicePolicyManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.hardware.camera2.CameraManager;
+import android.location.Location;
+import android.location.LocationManager;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Vibrator;
+import android.provider.ContactsContract;
+import android.telephony.SmsManager;
+
+import com.zalexdev.stryker.MainActivity;
+import com.zalexdev.stryker.R;
+import com.zalexdev.stryker.engine.GuestEngine;
+import com.zalexdev.stryker.engine.RootlessService;
+import com.zalexdev.stryker.utils.Core;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Lista fija de herramientas. Las delicadas piden aprobación antes de ejecutarse. */
+final class Tools {
+
+    interface Ui {
+        boolean approve(String question);
+        void leaveScreen();
+    }
+
+    private static final String SCREENS = "wifi,lan,hs,arsenal,nuclei,geomac,metasploit,nmap,hid,"
+            + "wordlists,macchanger,wpair,vnc,usb_arsenal,manager,logs";
+    private static final String DENIED = "El usuario no lo aprobó.";
+
+    private final Activity activity;
+    private final Ui ui;
+
+    Tools(Activity activity, Ui ui) {
+        this.activity = activity;
+        this.ui = ui;
+    }
+
+    private static JSONObject tool(String name, String description, String... params) throws Exception {
+        JSONObject props = new JSONObject();
+        JSONArray required = new JSONArray();
+        for (String p : params) {
+            props.put(p, new JSONObject().put("type", "string"));
+            required.put(p);
+        }
+        return new JSONObject().put("type", "function").put("function", new JSONObject()
+                .put("name", name).put("description", description)
+                .put("parameters", new JSONObject().put("type", "object")
+                        .put("properties", props).put("required", required)));
+    }
+
+    static JSONArray schema() throws Exception {
+        return new JSONArray()
+                .put(tool("open_app", "Abre una aplicación instalada por su nombre", "name"))
+                .put(tool("open_screen", "Abre una pantalla de herramienta de la app. screen: " + SCREENS, "screen"))
+                .put(tool("device_status", "Hora, batería y modelo del teléfono"))
+                .put(tool("vm", "Máquina virtual Linux. action: status, start o stop", "action"))
+                .put(tool("run_command", "Ejecuta un comando en la máquina virtual Linux", "command"))
+                .put(tool("set_color", "Cambia un color de la pantalla principal. target: fondo, tarjeta, boton o texto. color: #RRGGBB", "target", "color"))
+                .put(tool("torch", "Linterna. state: on u off", "state"))
+                .put(tool("vibrate", "Hace vibrar el teléfono"))
+                .put(tool("notify", "Muestra una notificación", "text"))
+                .put(tool("copy_text", "Copia texto al portapapeles", "text"))
+                .put(tool("read_clipboard", "Lee el portapapeles"))
+                .put(tool("location", "Última ubicación conocida"))
+                .put(tool("find_contact", "Busca contactos por nombre", "name"))
+                .put(tool("call", "Llama a un número", "number"))
+                .put(tool("send_sms", "Envía un SMS", "number", "text"))
+                .put(tool("read_sms", "Lee los últimos SMS recibidos"))
+                .put(tool("read_notifications", "Lee las notificaciones activas"))
+                .put(tool("read_screen", "Lee el texto de la app que está detrás de Jarvis"))
+                .put(tool("tap", "Toca en la app de atrás el elemento con ese texto", "text"))
+                .put(tool("press", "Botón del sistema. button: back o home", "button"))
+                .put(tool("lock_screen", "Bloquea la pantalla"))
+                .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"));
+    }
+
+    static String memory(Context c) {
+        return c.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("memory", "");
+    }
+
+    /** Oculta números de 4 a 8 cifras (códigos de verificación) antes de enviar texto a la nube. */
+    static String hideCodes(String text) {
+        return text.replaceAll("(?<!\\d)\\d{4,8}(?!\\d)", "****");
+    }
+
+    String run(String name, JSONObject a) {
+        try {
+            switch (name) {
+                case "open_app": return openApp(a.getString("name"));
+                case "open_screen": return openScreen(a.getString("screen"));
+                case "device_status": return status();
+                case "vm": return vm(a.getString("action"));
+                case "run_command": return command(a.getString("command"));
+                case "set_color": return setColor(a.getString("target"), a.getString("color"));
+                case "torch": return torch("on".equals(a.getString("state")));
+                case "vibrate":
+                    ((Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE)).vibrate(400);
+                    return "Hecho.";
+                case "notify": post(activity, a.getString("text")); return "Hecho.";
+                case "copy_text":
+                    if (!ui.approve("¿Copiar al portapapeles?\n\n" + a.getString("text"))) return DENIED;
+                    clipboard().setPrimaryClip(ClipData.newPlainText("Jarvis", a.getString("text")));
+                    return "Copiado.";
+                case "read_clipboard": {
+                    if (!share("el portapapeles")) return DENIED;
+                    ClipData clip = clipboard().getPrimaryClip();
+                    return clip == null || clip.getItemCount() == 0 ? "Vacío."
+                            : hideCodes(String.valueOf(clip.getItemAt(0).coerceToText(activity)));
+                }
+                case "location": return location();
+                case "find_contact": return contact(a.getString("name"));
+                case "call":
+                    if (!ui.approve("¿Llamar a " + a.getString("number") + "?")) return DENIED;
+                    activity.startActivity(new Intent(Intent.ACTION_CALL,
+                            Uri.fromParts("tel", a.getString("number"), null)));
+                    return "Llamando.";
+                case "send_sms": return sms(a.getString("number"), a.getString("text"));
+                case "read_sms": return readSms();
+                case "read_notifications":
+                    if (!share("tus notificaciones")) return DENIED;
+                    return JarvisNotifications.instance == null
+                            ? "Falta activar el acceso a notificaciones en Permisos."
+                            : hideCodes(JarvisNotifications.instance.dump());
+                case "read_screen":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    if (!share("el texto de la pantalla de atrás")) return DENIED;
+                    ui.leaveScreen();
+                    return hideCodes(JarvisAccessibility.instance.readScreen());
+                case "tap":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    if (!ui.approve("¿Tocar «" + a.getString("text") + "» en la app de atrás?")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.tap(a.getString("text")) ? "Tocado." : "No lo encontré.";
+                case "press":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    JarvisAccessibility.instance.press("home".equals(a.getString("button")));
+                    return "Hecho.";
+                case "lock_screen": return lock();
+                case "remember": {
+                    String fact = a.getString("fact");
+                    if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
+                    activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
+                            .putString("memory", memory(activity) + "- " + fact + "\n").apply();
+                    return "Guardado.";
+                }
+                default: return "Herramienta desconocida.";
+            }
+        } catch (SecurityException e) {
+            return "Falta un permiso. Actívalo en el botón Permisos.";
+        } catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
+    private boolean share(String what) {
+        return ui.approve("Jarvis quiere leer " + what + " y enviarlo a Cloudflare. ¿Permitir?");
+    }
+
+    private ClipboardManager clipboard() {
+        return (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+    }
+
+    private String openApp(String name) {
+        String wanted = name.toLowerCase(Locale.getDefault());
+        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> apps = activity.getPackageManager().queryIntentActivities(main, 0);
+        ResolveInfo match = null;
+        for (ResolveInfo info : apps) {
+            String label = info.loadLabel(activity.getPackageManager()).toString().toLowerCase(Locale.getDefault());
+            if (label.equals(wanted)) { match = info; break; }
+            if (match == null && label.contains(wanted)) match = info;
+        }
+        if (match == null) return "No encontré esa app.";
+        Intent open = activity.getPackageManager().getLaunchIntentForPackage(match.activityInfo.packageName);
+        if (open == null) return "Esa app no se puede abrir.";
+        activity.startActivity(open);
+        return "Abierta.";
+    }
+
+    private String openScreen(String screen) {
+        if (!("," + SCREENS + ",").contains("," + screen + ",")) return "Pantallas válidas: " + SCREENS;
+        activity.startActivity(new Intent(activity, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("tool", screen));
+        return "Pantalla abierta.";
+    }
+
+    private String status() {
+        Intent battery = activity.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int level = battery == null ? -1 : battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        return "Fecha: " + new Date() + ". Batería: " + level + "%. Modelo: " + Build.MODEL
+                + ". Android " + Build.VERSION.RELEASE;
+    }
+
+    private String vm(String action) {
+        if ("status".equals(action)) {
+            return "Estado: " + new Core(activity).guest().statusBlocking();
+        }
+        boolean start = "start".equals(action);
+        if (!start && !"stop".equals(action)) return "Usa status, start o stop.";
+        if (!ui.approve(start ? "¿Iniciar la máquina virtual?" : "¿Detener la máquina virtual?")) return DENIED;
+        if (start) {
+            RootlessService.start(activity);
+            return "Iniciando. Puede tardar.";
+        }
+        RootlessService.stop(activity);
+        new Core(activity).guest().stop();
+        return "Detenida.";
+    }
+
+    private String command(String command) {
+        if (!ui.approve("¿Ejecutar este comando en Linux?\n\n" + command)) return DENIED;
+        GuestEngine guest = new Core(activity).guest();
+        if (guest.statusBlocking() != GuestEngine.State.READY) return "La máquina virtual no está iniciada.";
+        String out = String.join("\n", guest.exec(command));
+        return out.isEmpty() ? "(sin salida)" : out;
+    }
+
+    private String setColor(String target, String color) throws Exception {
+        if (!target.matches("fondo|tarjeta|boton|texto") || !color.matches("#[0-9a-fA-F]{6}")) {
+            return "Valores no válidos.";
+        }
+        File share = new Core(activity).guest().shareDir();
+        if (share == null) share = new File("/sdcard/Stryker");
+        File dir = new File(share, "ui");
+        dir.mkdirs();
+        try (FileOutputStream out = new FileOutputStream(new File(dir, target))) {
+            out.write(color.getBytes(StandardCharsets.UTF_8));
+        }
+        return "Color cambiado. Se ve al volver a la pantalla principal.";
+    }
+
+    private String torch(boolean on) throws Exception {
+        CameraManager cameras = (CameraManager) activity.getSystemService(Context.CAMERA_SERVICE);
+        for (String id : cameras.getCameraIdList()) {
+            Boolean flash = cameras.getCameraCharacteristics(id)
+                    .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+            if (flash != null && flash) {
+                cameras.setTorchMode(id, on);
+                return "Hecho.";
+            }
+        }
+        return "Este teléfono no tiene linterna.";
+    }
+
+    private String location() {
+        if (!share("tu ubicación")) return DENIED;
+        LocationManager manager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+        Location best = null;
+        for (String provider : manager.getProviders(true)) {
+            Location l = manager.getLastKnownLocation(provider);
+            if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
+        }
+        return best == null ? "Sin ubicación todavía."
+                : best.getLatitude() + ", " + best.getLongitude() + " (" + new Date(best.getTime()) + ")";
+    }
+
+    private String contact(String name) {
+        if (!share("contactos que coincidan con «" + name + "»")) return DENIED;
+        StringBuilder out = new StringBuilder();
+        try (Cursor c = activity.getContentResolver().query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER},
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                new String[]{"%" + name + "%"}, null)) {
+            for (int i = 0; c != null && i < 10 && c.moveToNext(); i++) {
+                out.append(c.getString(0)).append(": ").append(c.getString(1)).append('\n');
+            }
+        }
+        return out.length() == 0 ? "Sin resultados." : out.toString();
+    }
+
+    private String sms(String number, String text) {
+        if (!ui.approve("¿Enviar SMS a " + number + "?\n\n" + text)) return DENIED;
+        SmsManager manager = Build.VERSION.SDK_INT >= 31
+                ? activity.getSystemService(SmsManager.class) : SmsManager.getDefault();
+        manager.sendMultipartTextMessage(number, null, manager.divideMessage(text), null, null);
+        return "Envío solicitado.";
+    }
+
+    private String readSms() {
+        if (!share("tus últimos SMS")) return DENIED;
+        StringBuilder out = new StringBuilder();
+        try (Cursor c = activity.getContentResolver().query(Uri.parse("content://sms/inbox"),
+                new String[]{"address", "body"}, null, null, "date DESC")) {
+            for (int i = 0; c != null && i < 5 && c.moveToNext(); i++) {
+                out.append(c.getString(0)).append(": ").append(c.getString(1)).append('\n');
+            }
+        }
+        return out.length() == 0 ? "No hay SMS." : hideCodes(out.toString());
+    }
+
+    private String lock() {
+        DevicePolicyManager policy = (DevicePolicyManager) activity.getSystemService(Context.DEVICE_POLICY_SERVICE);
+        if (!ui.approve("¿Bloquear la pantalla?")) return DENIED;
+        policy.lockNow();
+        return "Bloqueada.";
+    }
+
+    static void post(Context c, String text) {
+        NotificationManager manager = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification.Builder builder;
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(new NotificationChannel("jarvis", "Jarvis",
+                    NotificationManager.IMPORTANCE_HIGH));
+            builder = new Notification.Builder(c, "jarvis");
+        } else {
+            builder = new Notification.Builder(c);
+        }
+        android.app.PendingIntent open = android.app.PendingIntent.getActivity(c, 0,
+                new Intent(c, JarvisActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+        manager.notify(7711, builder.setSmallIcon(R.drawable.tune).setContentTitle("Jarvis")
+                .setContentText(text).setContentIntent(open).setAutoCancel(true).build());
+    }
+}

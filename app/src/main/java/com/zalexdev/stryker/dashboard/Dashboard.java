@@ -949,6 +949,10 @@ public class Dashboard extends Fragment {
         t.add(new Tool("logs", R.string.dashboard_tile_logs, R.drawable.bug_report,
                 R.drawable.dashboard_tile_bg_orange, 0xFFEF6C00, false,
                 () -> receiver.changeFragment(R.id.logs_item)));
+        t.add(new Tool("jarvis", R.string.dashboard_tile_jarvis, R.drawable.shield,
+                R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true,
+                () -> startActivity(new Intent(context, com.zalexdev.stryker.jarvis.JarvisActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
         t.add(new Tool("apps", R.string.dashboard_tile_apps, R.drawable.tune,
                 R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true, this::showApps));
         return t;

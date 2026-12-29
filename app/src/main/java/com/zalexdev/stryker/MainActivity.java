@@ -733,6 +733,15 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        String tool = intent.getStringExtra("tool");
+        if (tool != null) {
+            int item = getResources().getIdentifier(tool + "_item", "id", getPackageName());
+            if (item != 0) {
+                hideWebPanel();
+                receiver.changeFragment(item);
+            }
+            return;
+        }
         if (!intent.hasCategory(Intent.CATEGORY_HOME)) return;
         hideWebPanel();
         FragmentManager fm = getSupportFragmentManager();

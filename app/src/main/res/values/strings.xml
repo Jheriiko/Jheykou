@@ -1566,4 +1566,5 @@ manager</string>
     <string name="dashboard_tile_apps">Apps</string>
     <string name="apps_search">Search apps</string>
     <string name="apps_pin_hint">Hold an app to pin it</string>
+    <string name="dashboard_tile_jarvis">Jarvis</string>
 </resources>
