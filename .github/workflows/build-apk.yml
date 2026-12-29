@@ -1,4 +1,4 @@
-name: Compilar StrykerOSS Firmado
+name: Compilar Jeykou Firmado
 
 on:
   workflow_dispatch:
@@ -44,11 +44,11 @@ jobs:
             --ks-key-alias "$KEY_ALIAS" \
             --ks-pass pass:"$KEYSTORE_PASSWORD" \
             --key-pass pass:"$KEY_PASSWORD" \
-            --out app-debug-firmado.apk \
+            --out Jeykou-firmado.apk \
             app-aligned.apk
 
       - name: Subir APK listo para instalar
         uses: actions/upload-artifact@v4
         with:
-          name: StrykerOSS-Custom-Debug
-          path: app-debug-firmado.apk
+          name: Jeykou-Custom-Debug
+          path: Jeykou-firmado.apk

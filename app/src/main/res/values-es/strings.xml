@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">StrykerOSS</string>
+    <string name="app_name">Jeykou</string>
     <string name="install">Instalar</string>
     <string name="install2">Cargando núcleo</string>
     <string name="install3">Instalando el núcleo</string>
@@ -8,7 +8,7 @@
     <string name="local_scan">Escaneando la red local — esto puede tardar un momento</string>
     <string name="no_results">No se encontraron resultados</string>
     <string name="ew_welcome">Agrega tu propio exploit. Sigue los pasos y luego toca Continuar.</string>
-    <string name="ew_path">(/sdcard/Stryker/exploits/)</string>
+    <string name="ew_path">(/sdcard/Jeykou/exploits/)</string>
     <string name="select">Ruta del exploit: toca para seleccionar</string>
     <string name="no_pattern">Esa línea no está en el archivo. Puede deberse a ofuscación o a un formato distinto. Revísalo e inténtalo de nuevo.</string>
     <string name="warn">Advertencia</string>
@@ -82,14 +82,14 @@
     <string name="exploit_wizard">Asistente de Exploits</string>
     <string name="exploit_wizard_step_1_of_2">Asistente de Exploits (Paso 1 de 2)</string>
     <string name="arguments">Argumentos</string>
-    <string name="allowed_shortcuts_n_ip_ip_address_n_port_port_n_gw_gateway_n_mask_subnet_mask_n_mac_mac_address_n_ncustom_shortcuts_n_customtext_app_will_ask_you_to_enter_variable_manually">Atajos:\n{IP} — dirección IP\n{PORT} — puerto\n{GW} — puerta de enlace\n{MASK} — máscara de subred\n{MAC} — dirección MAC\n\nPersonalizado:\n{CUSTOMTEXT} — Stryker pide el valor antes de lanzar</string>
+    <string name="allowed_shortcuts_n_ip_ip_address_n_port_port_n_gw_gateway_n_mask_subnet_mask_n_mac_mac_address_n_ncustom_shortcuts_n_customtext_app_will_ask_you_to_enter_variable_manually">Atajos:\n{IP} — dirección IP\n{PORT} — puerto\n{GW} — puerta de enlace\n{MASK} — máscara de subred\n{MAC} — dirección MAC\n\nPersonalizado:\n{CUSTOMTEXT} — Jeykou pide el valor antes de lanzar</string>
     <string name="example_n_myexploit_t_ip_p_port_threads_n_n_n_n_works_as_customtext_and_you_will_be_able_to_enter_it_before_scan_starts">Ejemplo:\n./myexploit -t {IP} -p {PORT} --threads {N}\n\n{N} funciona como {CUSTOMTEXT} — podrás ingresarlo antes de iniciar el escaneo.</string>
     <string name="exploit_wizard_step_2_of_2">Asistente de Exploits (Paso 2 de 2)</string>
     <string name="title">Título</string>
     <string name="successful_pattern">patrón de éxito</string>
     <string name="how_it_works_nenter_message_or_part_of_it_which_script_displays_on_success_result_if_no_msg_found_result_marked_as_failed">Ingresa el mensaje que imprime el script al tener éxito, o una parte de él. Si no coincide, se marcará como fallido.</string>
     <string name="example_n_exploit_successful_marked_as_good_result_nif_no_such_msg_failed">Ejemplo:\n[vuln] Objetivo vulnerable — marcado como éxito.\nSin coincidencia — marcado como fallido.</string>
-    <string name="error_mount">Falló el montaje. Verifica que exista la carpeta Stryker.</string>
+    <string name="error_mount">Falló el montaje. Verifica que exista la carpeta Jeykou.</string>
     <string name="exploit_list">Lista de exploits</string>
     <string name="enter_mac">Ingresa la dirección MAC</string>
     <string name="captured_be_here">¡Los handshakes capturados aparecerán aquí!</string>
@@ -125,7 +125,7 @@
     <string name="permissions_is_not_granted">Permisos no concedidos</string>
     <string name="permissions_check_again">Comprobar de nuevo</string>
     <string name="device_is_not_supported">Tu dispositivo no es compatible.</string>
-    <string name="support_only_64bit">Stryker requiere un dispositivo de 64 bits.</string>
+    <string name="support_only_64bit">Jeykou requiere un dispositivo de 64 bits.</string>
     <string name="notification_channel_updater">Actualizador</string>
     <string name="downloading_core">Descargando núcleo…</string>
     <string name="installing_core">Instalando núcleo…</string>
@@ -151,7 +151,7 @@
     <string name="warning">Advertencia</string>
 
     <string name="settings_title">Ajustes</string>
-    <string name="settings_subtitle">Personaliza Stryker a tu flujo de trabajo</string>
+    <string name="settings_subtitle">Personaliza Jeykou a tu flujo de trabajo</string>
 
     <string name="settings_section_wifi">WiFi</string>
     <string name="settings_section_local">Red local</string>
@@ -193,17 +193,17 @@
     <string name="settings_logs_subtitle">Abre el visor de registros integrado</string>
 
     <string name="settings_unmount_title">Desmontar chroot</string>
-    <string name="settings_unmount_subtitle">Desconecta el entorno Stryker y cierra la app</string>
+    <string name="settings_unmount_subtitle">Desconecta el entorno Jeykou y cierra la app</string>
     <string name="settings_unmount_confirm_title">¿Desmontar chroot?</string>
-    <string name="settings_unmount_confirm_message">Stryker se cerrará. El chroot se volverá a montar al abrir la app.</string>
+    <string name="settings_unmount_confirm_message">Jeykou se cerrará. El chroot se volverá a montar al abrir la app.</string>
     <string name="settings_unmount_success">Desmontado</string>
     <string name="settings_unmount_failed">Falló el desmontaje — puede haber procesos usándolo</string>
 
-    <string name="settings_delete_title">Eliminar Stryker</string>
+    <string name="settings_delete_title">Eliminar Jeykou</string>
     <string name="settings_delete_subtitle">Borra el chroot y desinstala la app</string>
-    <string name="settings_delete_confirm_title">¿Eliminar Stryker?</string>
-    <string name="settings_delete_confirm_message">Elimina el chroot y todas sus herramientas, datos de la app, redes guardadas y ajustes, y luego desinstala Stryker. Esta acción no se puede deshacer.</string>
-    <string name="settings_delete_progress_title">Eliminando Stryker</string>
+    <string name="settings_delete_confirm_title">¿Eliminar Jeykou?</string>
+    <string name="settings_delete_confirm_message">Elimina el chroot y todas sus herramientas, datos de la app, redes guardadas y ajustes, y luego desinstala Jeykou. Esta acción no se puede deshacer.</string>
+    <string name="settings_delete_progress_title">Eliminando Jeykou</string>
     <string name="settings_delete_step_unmount">Desmontando el chroot</string>
     <string name="settings_delete_step_wipe">Borrando /data/local/stryker</string>
     <string name="settings_delete_step_uninstall">Desinstalando la app</string>
@@ -294,14 +294,14 @@
     <string name="arsenal_add_subtitle">Elige un script, ponle nombre y define un patrón de éxito.</string>
     <string name="arsenal_add_step_file">Archivo fuente</string>
     <string name="arsenal_add_file_placeholder">Elige un archivo</string>
-    <string name="arsenal_add_file_hint">Se guarda en /sdcard/Stryker/exploits</string>
+    <string name="arsenal_add_file_hint">Se guarda en /sdcard/Jeykou/exploits</string>
     <string name="arsenal_add_field_title">Nombre del exploit</string>
     <string name="arsenal_add_field_args">Argumentos</string>
     <string name="arsenal_add_field_args_hint">Usa {IP}, {PORT}, {MAC}, {GW}, {MASK} o cualquier {VAR} — Arsenal te los pedirá antes de lanzar.</string>
     <string name="arsenal_add_field_success">Patrón de éxito</string>
     <string name="arsenal_add_field_success_hint">Texto que se imprime al tener éxito. Vacío = siempre exitoso.</string>
     <string name="arsenal_add_pick_file_title">Elige un script</string>
-    <string name="arsenal_add_no_files">No hay archivos en /sdcard/Stryker/exploits — copia uno primero.</string>
+    <string name="arsenal_add_no_files">No hay archivos en /sdcard/Jeykou/exploits — copia uno primero.</string>
     <string name="arsenal_add_file_required">Primero elige un script.</string>
     <string name="arsenal_add_title_required">Ponle un nombre.</string>
     <string name="arsenal_add_no_pattern_title">Sin patrón de éxito</string>
@@ -317,7 +317,7 @@
     <string name="arsenal_run_fill_vars">Completa todas las {variables} antes de lanzar.</string>
     <string name="arsenal_run_delete">Quitar del hub</string>
     <string name="arsenal_run_delete_confirm_title">¿Quitar del hub?</string>
-    <string name="arsenal_run_delete_confirm_body">¿Quitar %1$s de tu hub? El archivo seguirá en /sdcard/Stryker/exploits.</string>
+    <string name="arsenal_run_delete_confirm_body">¿Quitar %1$s de tu hub? El archivo seguirá en /sdcard/Jeykou/exploits.</string>
 
     <string name="arsenal_db_search_hint">Buscar en ExploitDB (ej. eternalblue)</string>
     <string name="arsenal_db_search_required">Escribe una búsqueda.</string>
@@ -352,8 +352,8 @@
     <string name="arsenal_db_add_to_hub">Agregar al Hub</string>
     <string name="arsenal_db_missing_path">Esta entrada no tiene ruta.</string>
     <string name="arsenal_db_missing_id">Esta entrada no tiene EDB-ID.</string>
-    <string name="arsenal_db_copying">Copiando script a /sdcard/Stryker/exploits…</string>
-    <string name="arsenal_db_saved_file">Guardado en /sdcard/Stryker/exploits</string>
+    <string name="arsenal_db_copying">Copiando script a /sdcard/Jeykou/exploits…</string>
+    <string name="arsenal_db_saved_file">Guardado en /sdcard/Jeykou/exploits</string>
     <string name="arsenal_db_added_to_hub">Agregado al hub</string>
 
     <string name="arsenal_run_batch_title">Exploit Hub</string>
@@ -537,12 +537,12 @@
     <string name="hs_section_files">Capturas</string>
     <string name="hs_status_count">%1$d capturados</string>
     <string name="hs_status_empty">Sin capturas todavía</string>
-    <string name="hs_storage_path">/sdcard/Stryker/captured</string>
+    <string name="hs_storage_path">/sdcard/Jeykou/captured</string>
     <string name="hs_meta_size">Tamaño</string>
     <string name="hs_meta_cracked">Descifrados</string>
     <string name="hs_meta_total">Total</string>
     <string name="hs_empty_title">Captura handshakes desde la pantalla de Wi-Fi</string>
-    <string name="hs_empty_body">Las capturas en /sdcard/Stryker/captured aparecen aquí.</string>
+    <string name="hs_empty_body">Las capturas en /sdcard/Jeykou/captured aparecen aquí.</string>
     <string name="hs_open_capture">Abrir escáner Wi-Fi</string>
     <string name="hs_refresh">Actualizar</string>
     <string name="hs_action_brute">Descifrar con diccionario</string>
@@ -573,7 +573,7 @@
     <string name="hs_rename_title">Renombrar captura</string>
     <string name="hs_rename_hint">nuevo-nombre.cap</string>
     <string name="hs_wordlist_title">Elige un diccionario</string>
-    <string name="hs_wordlist_empty">Coloca diccionarios en /sdcard/Stryker/wordlists</string>
+    <string name="hs_wordlist_empty">Coloca diccionarios en /sdcard/Jeykou/wordlists</string>
     <string name="hs_password_label">Contraseña</string>
     <string name="hs_password_copy">Copiar contraseña</string>
     <string name="hs_password_copied">Contraseña copiada</string>
@@ -742,7 +742,7 @@
     <string name="msf_runner_killed">Tareas en segundo plano finalizadas</string>
 
     <string name="payload_title">Generador de payloads</string>
-    <string name="payload_subtitle">Crea un stager con msfvenom + msfpc y guárdalo en Stryker/payloads.</string>
+    <string name="payload_subtitle">Crea un stager con msfvenom + msfpc y guárdalo en Jeykou/payloads.</string>
     <string name="payload_section_preset">Preajuste</string>
     <string name="payload_section_target">Objetivo</string>
     <string name="payload_section_output">Salida</string>
@@ -761,7 +761,7 @@
     <string name="payload_log_title">Registro de compilación</string>
     <string name="payload_status_idle">Llena el formulario y toca Generar</string>
     <string name="payload_status_running">Generando payload — mantén el cuadro abierto</string>
-    <string name="payload_status_done">Guardado en /sdcard/Stryker/payloads</string>
+    <string name="payload_status_done">Guardado en /sdcard/Jeykou/payloads</string>
     <string name="payload_status_failed">Falló la compilación — revisa el registro</string>
     <string name="payload_invalid">Completa los cuatro campos primero</string>
 
@@ -840,7 +840,7 @@
     <string name="hydra_action_copy">Copiar credenciales</string>
     <string name="hydra_validation_target">Define primero un servicio y un host</string>
     <string name="hydra_validation_creds">Ingresa una contraseña (o cambia a diccionarios)</string>
-    <string name="hydra_validation_wordlist">Elige un diccionario — coloca archivos en /sdcard/Stryker/wordlists</string>
+    <string name="hydra_validation_wordlist">Elige un diccionario — coloca archivos en /sdcard/Jeykou/wordlists</string>
     <string name="hydra_toast_copied">Copiado al portapapeles</string>
 
     <string name="geomac_title">GeoMac</string>
@@ -886,7 +886,7 @@
 
     <string name="settings_section_msf">Metasploit</string>
     <string name="settings_msf_autostart_title">Lanzar al inicio</string>
-    <string name="settings_msf_autostart_subtitle">Arranca Metasploit Framework al abrir Stryker (usa más RAM)</string>
+    <string name="settings_msf_autostart_subtitle">Arranca Metasploit Framework al abrir Jeykou (usa más RAM)</string>
     <string name="settings_msf_stop_title">Detener Metasploit</string>
     <string name="settings_msf_stop_subtitle">Cierra los procesos activos de msfconsole para liberar memoria</string>
     <string name="settings_msf_stop_toast">Deteniendo Metasploit…</string>
@@ -1026,7 +1026,7 @@
     <string name="wpair_status_error">ERROR</string>
     <string name="wpair_status_paired">EMPAREJADO</string>
 
-    <string name="about_title_label" translatable="false">StrykerOSS</string>
+    <string name="about_title_label" translatable="false">Jeykou</string>
     <string name="about_tagline">Suite móvil de pentest libre y de código abierto para pruebas autorizadas.</string>
     <string name="about_pill_oss">Código abierto</string>
     <string name="about_pill_root">Basado en Root</string>
@@ -1057,11 +1057,11 @@
     <string name="about_link_chat_url" translatable="false">t.me/strykerchat</string>
     <string name="about_oss_licenses_label">Licencias de código abierto</string>
     <string name="license_subtitle">Construido sobre estos proyectos de código abierto. Toca cualquier entrada para ver su fuente.</string>
-    <string name="about_footer">StrykerOSS — software libre (GNU GPL v3.0) — solo pruebas autorizadas</string>
+    <string name="about_footer">Jeykou — software libre (GNU GPL v3.0) — solo pruebas autorizadas</string>
 
     <string name="shortcut_terminal_short">Terminal</string>
-    <string name="shortcut_terminal_long">Abrir terminal de Stryker</string>
-    <string name="terminal_launcher_label" translatable="false">Stryker Terminal</string>
+    <string name="shortcut_terminal_long">Abrir terminal de Jeykou</string>
+    <string name="terminal_launcher_label" translatable="false">Jeykou Terminal</string>
 
     <string name="mac_title">Cambiar MAC</string>
     <string name="mac_subtitle">Falsifica o restaura la dirección física de cualquier interfaz inalámbrica.</string>
@@ -1376,12 +1376,12 @@
     <string name="vm_stats_cpu">CPU VM</string>
     <string name="vm_stats_ram">RAM VM</string>
     <string name="vm_boot_elapsed">%1$02d:%2$02d</string>
-    <string name="local_location_rationale">El acceso a la ubicación permite a Stryker leer el BSSID, para mostrar la MAC y el fabricante del router en el escaneo.</string>
+    <string name="local_location_rationale">El acceso a la ubicación permite a Jeykou leer el BSSID, para mostrar la MAC y el fabricante del router en el escaneo.</string>
     <string name="vm_stat_cpu">Carga CPU</string>
     <string name="vm_stat_ram">Memoria</string>
     <string name="vm_stat_placeholder">—</string>
 
-    <string name="welcome_title">StrykerOSS</string>
+    <string name="welcome_title">Jeykou</string>
     <string name="welcome_subtitle">Pentest desde tu teléfono.</string>
     <string name="welcome_cta">Comenzar</string>
     <string name="wl_title">Diccionarios</string>
