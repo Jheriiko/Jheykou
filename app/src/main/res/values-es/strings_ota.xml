@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ota_channel_name">Actualizaciones y novedades</string>
+    <string name="ota_update_available_title">Actualización disponible</string>
+    <string name="ota_update_available_body">La versión %1$s está disponible. Toca para actualizar.</string>
+    <string name="ota_dialog_title">Actualización disponible</string>
+    <string name="ota_dialog_body">Stryker %1$s está disponible.</string>
+    <string name="ota_dialog_update">Actualizar</string>
+    <string name="ota_dialog_later">Más tarde</string>
+    <string name="ota_dialog_skip">Omitir esta versión</string>
+    <string name="ota_downloading">Descargando actualización…</string>
+    <string name="ota_download_failed">Falló la descarga de la actualización</string>
+    <string name="ota_enable_unknown_sources">Permite instalar aplicaciones desde Stryker para continuar con la actualización</string>
+</resources>

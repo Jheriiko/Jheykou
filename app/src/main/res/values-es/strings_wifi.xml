@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wifi_monitor_failed">No se pudo activar el modo monitor en %1$s.
+
+Posibles causas:
+• El chipset no es compatible (la mayoría de los chips integrados que no son Qualcomm no lo soportan).
+• El adaptador no se detecta o está desconectado.
+• La interfaz está ocupada, apagada o el controlador le asignó otro nombre.
+
+Soluciones:
+• Ajustes → Interfaces de red: elige otro adaptador para handshakes y deauth.
+• Desconecta y vuelve a conectar el adaptador USB, luego escanea de nuevo.
+• Usa un adaptador compatible con modo monitor (Atheros AR9271, Realtek RTL8812AU / 88XXAU).
+• Ajustes → Comandos de monitor personalizados: ajusta cómo se activa el modo monitor.
+• Apaga el Wi-Fi o el punto de acceso de Android si está ocupando la interfaz.</string>
+</resources>

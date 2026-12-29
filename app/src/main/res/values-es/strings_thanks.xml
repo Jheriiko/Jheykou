@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="about_thanks_label">Agradecimientos</string>
+    <string name="about_thanks_desc">Las personas que hicieron posible Stryker</string>
+
+    <string name="thanks_title">Gracias</string>
+    <string name="thanks_subtitle">Stryker existe gracias al tiempo, las pruebas y los parches de mucha gente.</string>
+    <string name="thanks_section">AGRADECIMIENTOS ESPECIALES</string>
+    <string name="thanks_community">…y a la comunidad de Stryker</string>
+    <string name="thanks_close">Cerrar</string>
+
+    <string name="thanks_line">Agradecimiento especial a: %1$s y la comunidad de Stryker</string>
+
+    <string-array name="thanks_people" translatable="false">
+        <item>Nevod</item>
+        <item>Jb314</item>
+        <item>Max</item>
+        <item>Lukas</item>
+        <item>Mirivan</item>
+        <item>The Show Started</item>
+        <item>skilfulwriter (X黑手)</item>
+    </string-array>
+
+</resources>

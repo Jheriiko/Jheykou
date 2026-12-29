@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="usb_empty_title">Nada conectado al puerto</string>
+    <string name="usb_empty_body">Conecta un adaptador.</string>
+    <string name="usb_rescan">Volver a escanear</string>
+
+    <string name="usb_stage_port">Puerto</string>
+    <string name="usb_stage_android">Android</string>
+    <string name="usb_stage_vm">VM</string>
+    <string name="usb_stage_wlan">wlan</string>
+
+    <string name="usb_note_nodriver_title">Sin controlador en Android</string>
+    <string name="usb_note_nodriver_body">El kernel del teléfono no tiene módulo para este chipset y no se puede añadir. Usa el Wi-Fi dentro de un entorno Linux que sí lo tenga.</string>
+    <string name="usb_note_setup_guest">Configurar entorno</string>
+
+    <string name="usb_note_nonetdev_title">Controlador vinculado, sin interfaz</string>
+    <string name="usb_note_nonetdev_body">%1$s se vinculó al adaptador pero no levantó ninguna interfaz — normalmente por falta de firmware.</string>
+
+    <string name="usb_note_guestdown_title">El entorno no está en ejecución</string>
+    <string name="usb_note_guestdown_body">%1$s debe estar encendido antes de pasarle el adaptador.</string>
+
+    <string name="usb_note_phoneholds_title">Android está usando este adaptador</string>
+    <string name="usb_note_phoneholds_body">El controlador %1$s del propio teléfono lo tiene ocupado. Stryker debe quitárselo a Android antes de que %2$s pueda usarlo, y algunos kernels lo impiden — si el traspaso falla, es por esto.</string>
+
+    <string name="usb_note_noguestdriver_title">Sin controlador en el entorno</string>
+    <string name="usb_note_noguestdriver_body">%1$s no tiene módulo para este chipset, así que no apareció ninguna interfaz.</string>
+    <string name="usb_note_search">Cómo instalar</string>
+
+    <string name="usb_row_interface">Interfaz</string>
+    <string name="usb_row_mac">MAC</string>
+    <string name="usb_row_driver">Controlador</string>
+    <string name="usb_row_bus">Bus</string>
+    <string name="usb_row_matched">Coincide por</string>
+    <string name="usb_monitor">monitor</string>
+    <string name="usb_match_curated">verificado</string>
+    <string name="usb_match_legacy">respaldo heredado</string>
+    <string name="usb_match_unknown">no está en la base de datos</string>
+
+    <string name="usb_note_noperm_title">Sin acceso USB</string>
+    <string name="usb_note_noperm_body">Android no dejó que Stryker abriera este adaptador, así que no se puede pasar al entorno. Vuelve a solicitarlo y permítelo.</string>
+
+    <string name="usb_step_scanning">Revisando el puerto…</string>
+    <string name="usb_step_kernel">Comprobando el kernel del teléfono…</string>
+    <string name="usb_step_asking">Pidiendo acceso a Android…</string>
+    <string name="usb_step_starting_guest">Iniciando el entorno…</string>
+    <string name="usb_step_handing">Pasando el adaptador…</string>
+    <string name="usb_step_waiting_driver">Esperando al controlador…</string>
+    <string name="usb_note_ask_again">Volver a pedir</string>
+    <string name="usb_note_retry">Reintentar</string>
+    <string name="usb_note_handover_failed_title">Traspaso rechazado</string>
+    <string name="usb_note_handover_failed_body">%1$s no aceptó el adaptador. Revisa el registro para ver el motivo.</string>
+
+    <string name="usb_note_gone_title">Adaptador desconectado</string>
+    <string name="usb_note_flow_failed_title">Falló la comprobación</string>
+
+</resources>

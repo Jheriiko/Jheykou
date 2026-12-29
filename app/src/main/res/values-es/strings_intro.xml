@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="intro_eyebrow_welcome">Bienvenido</string>
+    <string name="intro_eyebrow_consent">Antes de empezar</string>
+    <string name="intro_eyebrow_check">Dispositivo</string>
+    <string name="intro_eyebrow_engine">Motor</string>
+    <string name="intro_eyebrow_access">Acceso</string>
+    <string name="intro_eyebrow_install">Instalación</string>
+    <string name="intro_eyebrow_ready">Listo</string>
+
+    <string name="intro_welcome_title">Un laboratorio pentest
+en tu bolsillo</string>
+    <string name="intro_welcome_body">Escanea, audita y analiza redes desde tu teléfono. La configuración tarda solo unos minutos.</string>
+
+    <string name="intro_consent_title">Solo pruebas
+autorizadas</string>
+    <string name="intro_consent_body">Tres puntos que debes aceptar antes de instalar nada.</string>
+
+    <string name="intro_caps_title">Revisando
+este dispositivo</string>
+
+    <string name="intro_engine_title">Cómo se ejecuta
+Stryker</string>
+    <string name="intro_engine_body">Ya se eligió el ideal para este dispositivo. Cámbialo solo si sabes lo que haces.</string>
+
+    <string name="intro_perms_title">Dos
+permisos</string>
+
+    <string name="intro_pcheck_title">Qué funciona
+en este dispositivo</string>
+    <string name="intro_pcheck_body">Un vistazo rápido al hardware antes de instalar nada.</string>
+
+    <string name="intro_install_title">Configurando</string>
+    <string name="intro_install_body">Unos minutos. Puedes salir de esta pantalla.</string>
+
+    <string name="intro_ready_title">Todo listo</string>
+
+    <string name="intro_action_next">Siguiente</string>
+    <string name="intro_action_continue">Continuar</string>
+    <string name="intro_action_start">Comenzar</string>
+    <string name="intro_action_grant">Conceder acceso</string>
+    <string name="intro_action_install">Instalar</string>
+    <string name="intro_action_launch">Abrir Stryker</string>
+    <string name="intro_action_retry">Reintentar</string>
+
+    <string name="intro_show_details">Ver registro</string>
+
+    <string name="final_guest_body">El entorno Debian está activo. Cualquier adaptador USB se conectará automáticamente.</string>
+    <string name="final_guest_shell">Abre la terminal desde el panel principal.</string>
+    <string name="final_chroot_body">Las herramientas Debian están montadas en %1$s.</string>
+    <string name="final_chroot_shell">Abre una terminal desde el panel principal.</string>
+
+    <string name="consent_authorized">Usaré esta herramienta solo para pruebas autorizadas</string>
+    <string name="consent_responsibility">Asumo toda la responsabilidad</string>
+    <string name="consent_permitted">Solo probaré redes de mi propiedad o con permiso explícito</string>
+
+    <string name="perm_root">Root</string>
+    <string name="perm_root_ok">Concedido</string>
+    <string name="perm_root_pending">Monta el chroot y ejecuta herramientas con privilegios</string>
+    <string name="perm_root_not_needed">No es necesario para este motor</string>
+    <string name="perm_storage">Almacenamiento</string>
+    <string name="perm_storage_ok">Concedido</string>
+    <string name="perm_storage_pending">Diccionarios, escaneos y handshakes</string>
+    <string name="perm_battery">Batería</string>
+    <string name="perm_battery_ok">Exento de optimización</string>
+    <string name="perm_battery_pending">Mantiene vivos los escaneos largos</string>
+    <string name="perm_denied_title">No concedido</string>
+    <string name="intro_action_check_again">Volver a comprobar</string>
+
+    <string name="engine_chroot_name">Root</string>
+    <string name="engine_chroot_line">El más rápido. Usa el kernel y el Wi-Fi del teléfono directamente.</string>
+    <string name="engine_uml_name">UML-ARM64 (Experimental)</string>
+    <string name="engine_uml_line">Un kernel Linux como un proceso normal. Sin root.</string>
+    <string name="engine_vm_name">Máquina virtual</string>
+    <string name="engine_vm_line">Una VM Linux completa bajo QEMU. Sin root.</string>
+    <string name="engine_needs_arm64">Requiere arm64</string>
+
+    <string name="intro_eyebrow_autosetup">Configuración automática</string>
+
+    <string name="pcheck_all_ok">Todo en orden.</string>
+    <string name="pcheck_some_issues">Esto no funcionará en este dispositivo.</string>
+
+    <string name="perm_root_denied">Denegado — concédelo en tu gestor de root</string>
+    <string name="perm_storage_denied">Sigue desactivado — permite el acceso a todos los archivos en Ajustes</string>
+    <string name="perm_continue_without_storage">Continuar sin almacenamiento</string>
+
+    <string name="caps_sum_root">Root concedido. Nada que descargar.</string>
+    <string name="caps_sum_uml">Sin root. El kernel se ejecuta aquí.</string>
+    <string name="caps_sum_uml_fallback">Sin root. El kernel se ejecuta aquí, con la VM de respaldo.</string>
+    <string name="caps_sum_vm">Sin root, y el kernel no arrancará aquí.</string>
+    <string name="caps_sum_none">Nada aquí puede ejecutar un motor.</string>
+    <string name="caps_warn_data">Usando datos móviles.</string>
+    <string name="caps_warn_storage">Poco espacio disponible.</string>
+    <string name="caps_warn_memory">Poca memoria disponible.</string>
+
+    <string name="caps_check_arch">el procesador</string>
+    <string name="caps_check_root">el acceso root</string>
+    <string name="caps_check_memory">la memoria</string>
+    <string name="caps_check_storage">el almacenamiento</string>
+    <string name="caps_check_network">la red</string>
+    <string name="caps_check_uml">UML-ARM64</string>
+    <string name="caps_check_vm">la máquina virtual</string>
+
+    <string name="pcheck_run">Ejecutar comprobación</string>
+    <string name="pcheck_running">Comprobando…</string>
+</resources>

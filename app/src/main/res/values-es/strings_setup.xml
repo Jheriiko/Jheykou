@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="setup_caps_title">Comprobación del motor</string>
+    <string name="setup_caps_subtitle">Buscando el motor que funciona mejor en este dispositivo.</string>
+    <string name="setup_caps_starting">Iniciando…</string>
+    <string name="setup_caps_running">Comprobando %1$s…</string>
+    <string name="setup_caps_continue">Continuar</string>
+    <string name="setup_caps_skip">Elegir manualmente</string>
+    <string name="setup_caps_done">Listo</string>
+
+    <string name="setup_verdict_root">Motor Root</string>
+    <string name="setup_verdict_uml">UML-ARM64</string>
+    <string name="setup_verdict_qemu">Máquina virtual</string>
+    <string name="setup_verdict_none">Ningún motor compatible</string>
+
+    <string name="setup_recommended_badge">Recomendado</string>
+    <string name="engine_uml_blocked">No disponible — el kernel no se ejecutará aquí</string>
+
+    <string name="setup_install_trying">Iniciando %1$s…</string>
+    <string name="setup_install_fallback">%1$s no funcionó aquí. Probando con %2$s.</string>
+    <string name="setup_install_fallback_title">Cambiando de motor</string>
+    <string name="setup_install_all_failed_title">Ningún motor arrancó</string>
+    <string name="setup_install_all_failed_body">Stryker necesita uno para ejecutar comandos. Continúa de todos modos o revisa el registro.</string>
+    <string name="setup_install_manual">Continuar de todos modos</string>
+    <string name="setup_install_offline_title">Sin conexión</string>
+    <string name="setup_install_offline_body">El motor se descarga desde GitHub. Conéctate y reintenta.</string>
+
+    <string name="setup_update_title">Actualizando el motor</string>
+    <string name="setup_update_body">Esta versión arranca un sistema Linux diferente. El anterior se eliminará y se instalará el nuevo ahora; tus ajustes se conservarán.</string>
+    <string name="setup_update_freed">Imagen anterior eliminada — %1$s liberados</string>
+
+    <string name="setup_gate_title">El motor no arrancó</string>
+    <string name="setup_gate_body">%1$s falló al iniciar. Cambiando a %2$s y reinstalando.</string>
+    <string name="setup_gate_action">Reinstalar</string>
+    <string name="setup_gate_dead_body">Ningún motor arranca en este dispositivo. Stryker no puede funcionar sin uno.</string>
+    <string name="setup_gate_retry">Reintentar</string>
+    <string name="setup_gate_quit">Cerrar</string>
+
+</resources>

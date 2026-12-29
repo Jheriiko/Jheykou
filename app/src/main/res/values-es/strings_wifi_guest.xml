@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="wifi_nodriver_title">Android no puede usar este adaptador</string>
+    <string name="wifi_nodriver_body">%1$s está conectado, pero el kernel de Android no tiene controlador para él — y no se puede añadir en caliente.
+
+Stryker puede ejecutar el Wi-Fi dentro de Linux, que sí tiene el controlador. Todo lo demás seguirá usando root.</string>
+    <string name="wifi_nodriver_setup">Configurarlo</string>
+    <string name="wifi_nodriver_later">Ahora no</string>
+
+    <string name="wifi_nodriver_state_title">Sin controlador para este adaptador</string>
+    <string name="wifi_nodriver_state_body">%1$s no funcionará con el kernel de Android. Ejecuta el Wi-Fi en Linux en su lugar.</string>
+    <string name="wifi_nodriver_state_action">Ejecutar Wi-Fi en Linux</string>
+    <string name="wifi_nodriver_state_status">Sin controlador</string>
+
+    <string name="wifi_guest_title">Ejecutar Wi-Fi en Linux</string>
+    <string name="wifi_guest_subtitle">Todo lo demás sigue usando root</string>
+    <string name="wifi_guest_start">Iniciar</string>
+    <string name="wifi_guest_retry">Reintentar</string>
+    <string name="wifi_guest_done">Listo</string>
+    <string name="wifi_guest_cancel">Cancelar</string>
+    <string name="wifi_guest_close">Cerrar</string>
+
+    <string name="wifi_guest_step_adapter">Adaptador</string>
+    <string name="wifi_guest_step_device">Este teléfono</string>
+    <string name="wifi_guest_step_engine">Motor Linux</string>
+    <string name="wifi_guest_step_files">Descarga</string>
+    <string name="wifi_guest_step_boot">Iniciar Linux</string>
+    <string name="wifi_guest_step_passthrough">Traspaso de adaptador</string>
+    <string name="wifi_guest_step_interface">Interfaz Wi-Fi</string>
+
+    <string name="wifi_guest_running_warning">Unos 500 MB de descarga y unos minutos de configuración. Mantén Stryker abierto.</string>
+
+    <string name="wifi_guest_active_meta">%1$s · Linux</string>
+    <string name="wifi_guest_settings_title">Motor Wi-Fi</string>
+    <string name="wifi_guest_settings_on">%1$s · Android no tiene controlador para este adaptador</string>
+    <string name="wifi_guest_turn_off">Apagar</string>
+    <string name="wifi_guest_turn_off_body">El Wi-Fi vuelve al kernel de Android y este adaptador dejará de funcionar hasta que configures Linux de nuevo.</string>
+
+    <string name="wifi_guest_down_title">Linux no está encendido</string>
+    <string name="wifi_guest_down_body">El Wi-Fi en este teléfono funciona dentro de Linux y no arrancó. Reintenta o abre el registro de la VM para ver por qué.</string>
+
+    <string name="wifi_guest_adapter_changed_title">Un adaptador diferente</string>
+    <string name="wifi_guest_adapter_changed_body">El Wi-Fi se configuró para %1$s. Ahora está conectado %2$s y puede que Linux no tenga controlador para él.</string>
+    <string name="wifi_guest_adapter_changed_action">Comprobarlo</string>
+
+    <string name="wg_looking">Buscando</string>
+    <string name="wg_checking">Comprobando</string>
+    <string name="wg_no_adapter">Nada conectado</string>
+    <string name="wg_no_adapter_body">Conecta el adaptador e inténtalo de nuevo.</string>
+    <string name="wg_not_arm64">Requiere un teléfono ARM de 64 bits</string>
+    <string name="wg_not_arm64_body">Linux no puede ejecutarse en este procesador.</string>
+    <string name="wg_low_space">Solo %1$s libres</string>
+    <string name="wg_low_space_body">Libera %1$s e inténtalo de nuevo.</string>
+    <string name="wg_device_ok">arm64 · %1$s libres</string>
+    <string name="wg_device_ok_short">arm64</string>
+    <string name="wg_choosing">Eligiendo</string>
+    <string name="wg_probing">Probando el kernel ligero</string>
+    <string name="wg_engine_installed">%1$s · ya instalado</string>
+    <string name="wg_downloading">Descargando</string>
+    <string name="wg_offline">Sin internet</string>
+    <string name="wg_offline_body">La descarga viene de GitHub. Conéctate e inténtalo de nuevo.</string>
+    <string name="wg_install_failed">Falló la instalación</string>
+    <string name="wg_check_log">Abre el registro para ver por qué.</string>
+    <string name="wg_missing">Falta: %1$s</string>
+    <string name="wg_missing_body">La instalación terminó sin todo lo que Linux necesita.</string>
+    <string name="wg_files_ready">Listo</string>
+    <string name="wg_booting">Iniciando · la primera vez es lenta</string>
+    <string name="wg_boot_failed">No arrancó</string>
+    <string name="wg_boot_ok">%1$s está ejecutándose</string>
+    <string name="wg_usb_asking">Pidiendo acceso USB a Android</string>
+    <string name="wg_usb_failed">Android retuvo el adaptador</string>
+    <string name="wg_usb_failed_body">Permite el acceso USB cuando Android te lo pida e inténtalo de nuevo.</string>
+    <string name="wg_iface_waiting">Esperando al controlador</string>
+    <string name="wg_iface_failed">Linux tampoco tiene controlador</string>
+    <string name="wg_iface_failed_body">El kernel de Linux que incluye Stryker no soporta este adaptador. Abre el registro para ver el detalle.</string>
+    <string name="wg_done_body">El Wi-Fi ahora funciona en %1$s. Todo lo demás sigue usando root.</string>
+    <string name="wg_cancelling">Deteniendo</string>
+    <string name="wg_cancelled">Cancelado</string>
+    <string name="wg_unexpected">Algo salió mal</string>
+    <string name="wg_unexpected_body">La configuración se detuvo: %1$s</string>
+
+    <string name="hs_wordlist_missing">No se pudo acceder a %1$s</string>
+    <string name="hs_wordlist_missing_toast">Ese diccionario está en el teléfono pero nada pudo pasárselo al cracker. Vuelve a importarlo desde la pantalla de Diccionarios.</string>
+    <string name="hs_capture_missing">No se pudo acceder a %1$s</string>
+    <string name="hs_brute_failed">Cracking detenido: %1$s</string>
+    <string name="hs_brute_cancelled">Cracking cancelado</string>
+    <string name="hs_brute_already">%1$s ya se está descifrando</string>
+    <string name="hs_progress_rate">Progreso: %1$s k/s</string>
+    <string name="hs_progress_remaining">Tiempo restante: %1$s</string>
+    <string name="hs_notif_running">Descifrando %1$s</string>
+    <string name="hs_notif_stop">Detener</string>
+    <string name="hs_notif_found">Contraseña encontrada</string>
+    <string name="hs_notif_missed">Contraseña no encontrada</string>
+    <string name="hs_notif_failed">Falló el cracking</string>
+
+</resources>

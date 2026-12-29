@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="promo_github_title">¿Te gusta Stryker?</string>
+    <string name="promo_github_message">Stryker es gratis y de código abierto. Una estrella en GitHub ayuda a que llegue a más personas.</string>
+    <string name="promo_github_action">Dar estrella en GitHub</string>
+    <string name="promo_blog_title">Mantente al tanto</string>
+    <string name="promo_blog_message">Las nuevas herramientas, guías y notas de versión salen primero en el blog.</string>
+    <string name="promo_blog_action">Visitar el blog</string>
+    <string name="promo_later">Quizás más tarde</string>
+</resources>
