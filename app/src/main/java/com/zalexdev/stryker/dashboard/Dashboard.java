@@ -1120,19 +1120,7 @@ public class Dashboard extends Fragment {
     }
 
     private void showApps() {
-        android.content.pm.PackageManager pm = context.getPackageManager();
-        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(main, 0);
-        java.util.Collections.sort(apps, new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
-        CharSequence[] names = new CharSequence[apps.size()];
-        for (int i = 0; i < names.length; i++) names[i] = apps.get(i).loadLabel(pm);
-        new android.app.AlertDialog.Builder(context)
-                .setTitle(R.string.dashboard_tile_apps)
-                .setItems(names, (dialog, i) -> {
-                    Intent open = pm.getLaunchIntentForPackage(apps.get(i).activityInfo.packageName);
-                    if (open != null) startActivity(open);
-                })
-                .show();
+        if (context != null) AppDrawer.show(context);
     }
 
     private void showCustomize() {

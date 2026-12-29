@@ -733,7 +733,20 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) receiver.changeFragment(R.id.dasboard_item);
+        if (!intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        hideWebPanel();
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.findFragmentById(R.id.flContent) instanceof SettingsNew) closeSettings();
+        receiver.changeFragment(R.id.dasboard_item);
+    }
+
+    private boolean hideWebPanel() {
+        View panel = findViewById(R.id.stryker_web_panel);
+        View content = findViewById(R.id.flContent);
+        if (panel == null || content == null || panel.getVisibility() != View.VISIBLE) return false;
+        panel.setVisibility(View.GONE);
+        content.setVisibility(View.VISIBLE);
+        return true;
     }
 
     private void openSettings() {
@@ -755,6 +768,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (hideWebPanel()) return;
         FragmentManager fm = getSupportFragmentManager();
         Fragment current = fm.findFragmentById(R.id.flContent);
         if (current instanceof SettingsNew) {
