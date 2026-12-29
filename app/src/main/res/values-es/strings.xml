@@ -1556,4 +1556,5 @@
     <string name="engine_uml_note">Requiere arm64.</string>
     <string name="settings_promo_title">Avisos ocasionales</string>
     <string name="settings_promo_subtitle">Las notas puntuales de GitHub y el blog. Desactivado significa nunca.</string>
+    <string name="dashboard_tile_apps">Aplicaciones</string>
 </resources>

@@ -724,6 +724,12 @@ public class MainActivity extends AppCompatActivity {
         }, 0, 300);
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) receiver.changeFragment(R.id.dasboard_item);
+    }
+
     private void openSettings() {
         settings.setImageDrawable(getDrawable(R.drawable.close));
         tempFragment = new TempFragment(getSupportFragmentManager().findFragmentById(R.id.flContent),

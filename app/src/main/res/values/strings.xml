@@ -1563,4 +1563,5 @@ manager</string>
     <string name="engine_uml_note">Needs arm64.</string>
     <string name="settings_promo_title">Occasional prompts</string>
     <string name="settings_promo_subtitle">The one-off GitHub and blog notes. Off means never.</string>
+    <string name="dashboard_tile_apps">Apps</string>
 </resources>

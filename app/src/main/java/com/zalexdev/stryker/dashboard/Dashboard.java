@@ -183,6 +183,7 @@ public class Dashboard extends Fragment {
         setupVmCard(view);
 
         showFirstScanTip(view.findViewById(R.id.dash_hero));
+        applyLook(view);
     }
 
 
@@ -821,6 +822,11 @@ public class Dashboard extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (lookSignature != null && !lookSignature.equals(signature())) {
+            getParentFragmentManager().beginTransaction().detach(this).commit();
+            getParentFragmentManager().beginTransaction().attach(this).commit();
+            return;
+        }
         if (vmEngine != null && vmTick != null) {
             vmRefreshing = true;
             vmHandler.post(vmTick);
@@ -943,6 +949,8 @@ public class Dashboard extends Fragment {
         t.add(new Tool("logs", R.string.dashboard_tile_logs, R.drawable.bug_report,
                 R.drawable.dashboard_tile_bg_orange, 0xFFEF6C00, false,
                 () -> receiver.changeFragment(R.id.logs_item)));
+        t.add(new Tool("apps", R.string.dashboard_tile_apps, R.drawable.tune,
+                R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true, this::showApps));
         return t;
     }
 
@@ -958,7 +966,7 @@ public class Dashboard extends Fragment {
         List<Tool> shown = new ArrayList<>();
         for (Tool t : tools()) if (toolShown(t)) shown.add(t);
 
-        final int perRow = 4;
+        final int perRow = number("columnas", 4, 1, 6);
         LinearLayout row = null;
         for (int i = 0; i < shown.size(); i++) {
             if (i % perRow == 0) {
@@ -997,8 +1005,17 @@ public class Dashboard extends Fragment {
         cell.setOnClickListener(v -> tool.open.run());
 
         android.widget.FrameLayout badge = new android.widget.FrameLayout(context);
-        badge.setLayoutParams(new LinearLayout.LayoutParams(dp(58), dp(58)));
+        badge.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(number("tamano", 58, 40, 90)), dp(number("tamano", 58, 40, 90))));
         badge.setBackgroundResource(tool.tile);
+        String shape = look("forma");
+        Integer accent = color("boton");
+        if (accent != null || !shape.isEmpty()) {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(((accent != null ? accent : tool.tint) & 0x00FFFFFF) | 0x44000000);
+            bg.setCornerRadius(dp("cuadrado".equals(shape) ? 0 : "circulo".equals(shape) ? 45 : 16));
+            badge.setBackground(bg);
+        }
 
         android.widget.ImageView icon = new android.widget.ImageView(context);
         android.widget.FrameLayout.LayoutParams ilp =
@@ -1006,7 +1023,7 @@ public class Dashboard extends Fragment {
         ilp.gravity = android.view.Gravity.CENTER;
         icon.setLayoutParams(ilp);
         icon.setImageResource(tool.icon);
-        icon.setColorFilter(tool.tint);
+        icon.setColorFilter(color("boton") != null ? color("boton") : tool.tint);
         badge.addView(icon);
         cell.addView(badge);
 
@@ -1018,7 +1035,9 @@ public class Dashboard extends Fragment {
         label.setText(tool.label);
         label.setGravity(android.view.Gravity.CENTER);
         label.setTextSize(11.5f);
-        label.setTextColor(resolveThemeColor(android.R.attr.textColorPrimary));
+        Integer textColor = color("texto");
+        label.setTextColor(textColor != null ? textColor
+                : resolveThemeColor(android.R.attr.textColorPrimary));
         cell.addView(label);
         return cell;
     }
@@ -1030,6 +1049,90 @@ public class Dashboard extends Fragment {
             return androidx.core.content.ContextCompat.getColor(context, out.resourceId);
         }
         return out.data;
+    }
+
+    private String lookSignature;
+
+    private java.io.File lookDir() {
+        java.io.File share = null;
+        try { share = core.guest().shareDir(); } catch (Exception ignored) {}
+        if (share == null) share = new java.io.File("/sdcard/Stryker");
+        java.io.File dir = new java.io.File(share, "ui");
+        dir.mkdirs();
+        return dir;
+    }
+
+    private String look(String name) {
+        try (java.io.BufferedReader in = new java.io.BufferedReader(
+                new java.io.FileReader(new java.io.File(lookDir(), name)))) {
+            String line = in.readLine();
+            return line == null ? "" : line.trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private int number(String name, int fallback, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(look(name))));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private Integer color(String name) {
+        try {
+            return android.graphics.Color.parseColor(look(name));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String signature() {
+        StringBuilder s = new StringBuilder();
+        for (String n : new String[]{"fondo", "tarjeta", "boton", "texto", "columnas", "forma", "tamano"}) {
+            s.append(look(n)).append('|');
+        }
+        return s.toString();
+    }
+
+    private void applyLook(View view) {
+        lookSignature = signature();
+        try (java.io.InputStream in = context.getAssets().open("ui.sh");
+             java.io.OutputStream out = new java.io.FileOutputStream(new java.io.File(lookDir(), "ui"))) {
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        } catch (Exception ignored) {}
+        Integer background = color("fondo");
+        if (background != null) view.setBackgroundColor(background);
+        Integer card = color("tarjeta");
+        if (card != null && toolsGrid != null) {
+            toolsGrid.setBackgroundTintList(android.content.res.ColorStateList.valueOf(card));
+        }
+        Integer accent = color("boton");
+        View hero = view.findViewById(R.id.dash_hero);
+        if (accent != null && hero instanceof com.google.android.material.card.MaterialCardView) {
+            ((com.google.android.material.card.MaterialCardView) hero).setCardBackgroundColor(accent);
+        } else if (accent != null && hero != null) {
+            hero.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+        }
+    }
+
+    private void showApps() {
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<android.content.pm.ResolveInfo> apps = pm.queryIntentActivities(main, 0);
+        java.util.Collections.sort(apps, new android.content.pm.ResolveInfo.DisplayNameComparator(pm));
+        CharSequence[] names = new CharSequence[apps.size()];
+        for (int i = 0; i < names.length; i++) names[i] = apps.get(i).loadLabel(pm);
+        new android.app.AlertDialog.Builder(context)
+                .setTitle(R.string.dashboard_tile_apps)
+                .setItems(names, (dialog, i) -> {
+                    Intent open = pm.getLaunchIntentForPackage(apps.get(i).activityInfo.packageName);
+                    if (open != null) startActivity(open);
+                })
+                .show();
     }
 
     private void showCustomize() {
