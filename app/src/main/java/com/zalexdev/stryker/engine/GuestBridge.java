@@ -12,7 +12,6 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 
 public class GuestBridge {
 
@@ -32,15 +31,27 @@ public class GuestBridge {
         this.onThemeChanged = onThemeChanged;
     }
 
+    private java.util.function.Consumer<String> toolOpener;
+
+    public void setToolOpener(java.util.function.Consumer<String> opener) {
+        this.toolOpener = opener;
+    }
+
+    @JavascriptInterface
+    public void openTool(String id) {
+        mainHandler.post(() -> {
+            if (toolOpener != null) toolOpener.accept(id);
+        });
+    }
+
     @JavascriptInterface
     public String runCmd(String command) {
         try {
-            File sock = RootlessPaths.serialSock(context);
-            if (sock == null || !sock.exists()) {
-                return "ERROR: Socket Debian no disponible aún.";
+            GuestEngine guest = new com.zalexdev.stryker.utils.Core(context).guest();
+            if (guest.statusBlocking() != GuestEngine.State.READY) {
+                return "ERROR: Inicia la máquina virtual (START) e inténtalo de nuevo.";
             }
-            ArrayList<String> lines = GuestConsole.run(command, sock.getAbsolutePath(), 15000);
-            return String.join("\n", lines);
+            return String.join("\n", guest.exec(command));
         } catch (Exception e) {
             return "ERROR: " + e.getMessage();
         }

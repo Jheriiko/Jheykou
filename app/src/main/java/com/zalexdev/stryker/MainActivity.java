@@ -173,10 +173,16 @@ public class MainActivity extends AppCompatActivity {
                 } catch (Exception ignored) {}
             };
             applyTheme.run();
-            strykerWebPanel.addJavascriptInterface(
-                    new com.zalexdev.stryker.engine.GuestBridge(this, strykerWebPanel, applyTheme),
-                    "StrykerBridge"
-            );
+            com.zalexdev.stryker.engine.GuestBridge bridge =
+                    new com.zalexdev.stryker.engine.GuestBridge(this, strykerWebPanel, applyTheme);
+            bridge.setToolOpener(id -> {
+                int item = getResources().getIdentifier(id + "_item", "id", getPackageName());
+                if (item == 0) return;
+                strykerWebPanel.setVisibility(View.GONE);
+                flContentView.setVisibility(View.VISIBLE);
+                receiver.changeFragment(item);
+            });
+            strykerWebPanel.addJavascriptInterface(bridge, "StrykerBridge");
             btnWebPanel.setOnClickListener(v -> {
                 if (strykerWebPanel.getVisibility() == View.VISIBLE) {
                     strykerWebPanel.setVisibility(View.GONE);
