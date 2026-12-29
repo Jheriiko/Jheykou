@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import com.stryker.terminal.bridge.StrykerLog;
 
-final class GuestConsole {
+public final class GuestConsole {
 
     private static final String TAG = "GuestConsole";
     private static final String MARK = "__STRYKER_CON__";
@@ -18,7 +18,7 @@ final class GuestConsole {
     private GuestConsole() {
     }
 
-    static ArrayList<String> run(String command, String socketPath, int timeoutMs) {
+    public static ArrayList<String> run(String command, String socketPath, int timeoutMs) {
         ArrayList<String> out = new ArrayList<>();
         if (command == null || socketPath == null) return out;
         LocalSocket sock = new LocalSocket();

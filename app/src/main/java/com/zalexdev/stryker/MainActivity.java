@@ -18,6 +18,8 @@ import android.os.StrictMode;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -124,6 +126,68 @@ public class MainActivity extends AppCompatActivity {
         fragmentManager = getSupportFragmentManager();
         fragmentManager.beginTransaction().replace(R.id.flContent, new Initializing()).commit();
         settings = findViewById(R.id.settings_icon);
+        View btnWebPanel = findViewById(R.id.btn_web_panel);
+        WebView strykerWebPanel = findViewById(R.id.stryker_web_panel);
+        View flContentView = findViewById(R.id.flContent);
+        if (btnWebPanel != null && strykerWebPanel != null && flContentView != null) {
+            WebSettings ws = strykerWebPanel.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setAllowFileAccess(true);
+            ws.setAllowContentAccess(true);
+            ws.setAllowFileAccessFromFileURLs(true);
+            ws.setAllowUniversalAccessFromFileURLs(true);
+            Runnable applyTheme = () -> {
+                try {
+                    java.io.File tf = new java.io.File("/sdcard/Stryker/ui/tema.json");
+                    if (!tf.exists()) return;
+                    byte[] data = new byte[(int) tf.length()];
+                    try (java.io.FileInputStream fis = new java.io.FileInputStream(tf)) {
+                        fis.read(data);
+                    }
+                    org.json.JSONObject obj = new org.json.JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8));
+                    String bg = obj.optString("bg", "");
+                    String toolbar = obj.optString("toolbar", "");
+                    String text = obj.optString("text", "");
+                    String btn = obj.optString("btn", "");
+                    if (!bg.isEmpty()) {
+                        flContentView.setBackgroundColor(android.graphics.Color.parseColor(bg));
+                        View allView = findViewById(R.id.all_view);
+                        if (allView != null) allView.setBackgroundColor(android.graphics.Color.parseColor(bg));
+                    }
+                    if (!toolbar.isEmpty() && btnWebPanel.getParent() instanceof View) {
+                        ((View) btnWebPanel.getParent()).setBackgroundColor(android.graphics.Color.parseColor(toolbar));
+                    }
+                    if (!text.isEmpty()) {
+                        int tc = android.graphics.Color.parseColor(text);
+                        TextView logoTv = findViewById(R.id.stryker_main_logo);
+                        if (logoTv != null) logoTv.setTextColor(tc);
+                        ImageView menuIv = findViewById(R.id.menu_img);
+                        if (menuIv != null) menuIv.setColorFilter(tc);
+                        ImageView setIv = findViewById(R.id.settings_icon);
+                        if (setIv != null) setIv.setColorFilter(tc);
+                    }
+                    if (!btn.isEmpty()) {
+                        btnWebPanel.setBackgroundColor(android.graphics.Color.parseColor(btn));
+                    }
+                } catch (Exception ignored) {}
+            };
+            applyTheme.run();
+            strykerWebPanel.addJavascriptInterface(
+                    new com.zalexdev.stryker.engine.GuestBridge(this, strykerWebPanel, applyTheme),
+                    "StrykerBridge"
+            );
+            btnWebPanel.setOnClickListener(v -> {
+                if (strykerWebPanel.getVisibility() == View.VISIBLE) {
+                    strykerWebPanel.setVisibility(View.GONE);
+                    flContentView.setVisibility(View.VISIBLE);
+                } else {
+                    strykerWebPanel.loadUrl("file:///sdcard/Stryker/ui/index.html");
+                    flContentView.setVisibility(View.GONE);
+                    strykerWebPanel.setVisibility(View.VISIBLE);
+                }
+            });
+        }
         settings.setOnClickListener(view -> {
             Fragment currentFragment = getSupportFragmentManager().findFragmentById(R.id.flContent);
             if (currentFragment instanceof SettingsNew) {
