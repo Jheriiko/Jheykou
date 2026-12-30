@@ -145,6 +145,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setLetterSpacing(0.3f);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView playerBtn = label("🎵", 18, TEXT);
+        playerBtn.setContentDescription("Abrir o cerrar reproductor");
+        playerBtn.setPadding(dp(10), dp(4), dp(10), dp(4));
+        playerBtn.setOnClickListener(v -> togglePlayer());
+        top.addView(playerBtn);
         for (int i = 0; i < THEMES.length; i++) top.addView(dot(i, i == theme));
         page.addView(top);
 
@@ -858,6 +863,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (waiting != null) waiting.countDown();
         if (voice != null) voice.shutdown();
         worker.shutdown();
+        dockPlayer();
+        closeMediaPanel();
         super.onDestroy();
     }
 
@@ -907,6 +914,21 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         seekUpdater = new Runnable() {
             @Override public void run() {
                 try {
+                    if (activeWebView != null) {
+                        activeWebView.evaluateJavascript("window.p&&p.getDuration?[p.getCurrentTime(),p.getDuration(),p.getPlayerState()]:null", r -> {
+                            try {
+                                if (activeWebView == null || mediaSeek == null) return;
+                                org.json.JSONArray a = new org.json.JSONArray(r);
+                                int cur = (int) (a.getDouble(0) * 1000), total = (int) (a.getDouble(1) * 1000);
+                                mediaSeek.setMax(total);
+                                mediaSeek.setProgress(cur);
+                                mediaTime.setText(fmtTime(cur) + " / " + fmtTime(total));
+                                btnPlayPause.setText(a.getInt(2) == 1 ? "⏸" : "▶");
+                            } catch (Exception ignored) {}
+                        });
+                        mediaHandler.postDelayed(this, 500);
+                        return;
+                    }
                     int pos = 0, dur = 0;
                     if (mediaPlayer != null && mediaPlayer.isPlaying()) {
                         pos = mediaPlayer.getCurrentPosition();
@@ -930,6 +952,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     }
 
     private void closeMediaPanel() {
+        if (activeWebView != null) {
+            if (activeWebView.getParent() != null) ((android.view.ViewGroup) activeWebView.getParent()).removeView(activeWebView);
+            activeWebView.destroy();
+            activeWebView = null;
+        }
         stopSeekUpdater();
         try {
             if (mediaPlayer != null) {
@@ -1007,6 +1034,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     private void openFullScreen() {
         if (currentMediaPath.isEmpty()) return;
+        if (activeWebView != null) {
+            android.widget.Toast.makeText(this, "YouTube se ve en el panel", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         prevOrientation = getRequestedOrientation();
         if (fullScreenDialog != null && fullScreenDialog.isShowing()) fullScreenDialog.dismiss();
         fullScreenDialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
@@ -1061,6 +1092,122 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         fullScreenDialog.show();
     }
 
+    private android.webkit.WebView activeWebView;
+    private boolean floating;
+    private android.view.ViewGroup playerHome;
+    private int playerHomeIndex;
+    private android.view.ViewGroup.LayoutParams playerHomeParams;
+    private android.view.WindowManager.LayoutParams floatParams;
+    private float dragX, dragY;
+
+    private android.view.WindowManager overlayManager() {
+        return (android.view.WindowManager) getApplicationContext().getSystemService(WINDOW_SERVICE);
+    }
+
+    private void togglePlayer() {
+        if (floating) { dockPlayer(); return; }
+        if (mediaPanel.getChildCount() == 0) {
+            if (!currentMediaPath.isEmpty()) showInMediaPanel(currentMediaPath);
+            else showPlaylistDialog();
+            return;
+        }
+        // Alto 0 en vez de GONE: así el video no pierde su superficie
+        android.view.ViewGroup.LayoutParams lp = mediaPanel.getLayoutParams();
+        boolean hidden = lp.height == 0;
+        lp.height = hidden ? -2 : 0;
+        mediaPanel.setAlpha(hidden ? 1f : 0f);
+        mediaPanel.setLayoutParams(lp);
+    }
+
+    private void showPlayerAgain() {
+        android.view.ViewGroup.LayoutParams lp = mediaPanel.getLayoutParams();
+        lp.height = -2;
+        mediaPanel.setAlpha(1f);
+        mediaPanel.setLayoutParams(lp);
+    }
+
+    private void floatPlayer() {
+        if (floating) return;
+        if (android.os.Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
+            android.widget.Toast.makeText(this, "Activa \"Mostrar sobre otras apps\" y vuelve a tocar ⧉", android.widget.Toast.LENGTH_LONG).show();
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName())));
+            return;
+        }
+        int videoPos = activeVideoView != null ? activeVideoView.getCurrentPosition() : 0;
+        playerHome = (android.view.ViewGroup) mediaPanel.getParent();
+        playerHomeIndex = playerHome.indexOfChild(mediaPanel);
+        playerHomeParams = mediaPanel.getLayoutParams();
+        floatParams = new android.view.WindowManager.LayoutParams(dp(300), -2,
+                android.os.Build.VERSION.SDK_INT >= 26 ? 2038 : 2002,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        floatParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        floatParams.x = dp(16);
+        floatParams.y = dp(80);
+        playerHome.removeView(mediaPanel);
+        try {
+            overlayManager().addView(mediaPanel, floatParams);
+            floating = true;
+        } catch (Exception e) {
+            playerHome.addView(mediaPanel, playerHomeIndex, playerHomeParams);
+            android.widget.Toast.makeText(this, "No se pudo abrir la ventana: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+        if (activeVideoView != null) activeVideoView.seekTo(videoPos);
+    }
+
+    private void dockPlayer() {
+        if (!floating) return;
+        int videoPos = activeVideoView != null ? activeVideoView.getCurrentPosition() : 0;
+        overlayManager().removeViewImmediate(mediaPanel);
+        playerHome.addView(mediaPanel, playerHomeIndex, playerHomeParams);
+        floating = false;
+        if (activeVideoView != null) activeVideoView.seekTo(videoPos);
+    }
+
+    private boolean dragPlayer(android.view.MotionEvent e) {
+        if (!floating) return false;
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+            dragX = e.getRawX() - floatParams.x;
+            dragY = e.getRawY() - floatParams.y;
+        } else if (e.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+            floatParams.x = (int) (e.getRawX() - dragX);
+            floatParams.y = (int) (e.getRawY() - dragY);
+            overlayManager().updateViewLayout(mediaPanel, floatParams);
+        }
+        return true;
+    }
+
+    private String youTubeId(String url) {
+        if (url == null || !url.matches("(?i)^https?://([a-z0-9-]+\\.)?(youtube\\.com|youtu\\.be)/.*")) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?:youtu\\.be/|[?&]v=|/shorts/|/embed/|/live/)([A-Za-z0-9_-]{11})").matcher(url);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private void ytJs(String js) {
+        if (activeWebView != null) activeWebView.evaluateJavascript("if(window.p&&p.getPlayerState){" + js + "}", null);
+    }
+
+    private void showYouTube(String id) {
+        activeWebView = new android.webkit.WebView(this);
+        activeWebView.getSettings().setJavaScriptEnabled(true);
+        activeWebView.getSettings().setDomStorageEnabled(true);
+        activeWebView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        activeWebView.setWebChromeClient(new android.webkit.WebChromeClient());
+        String base = "https://" + getPackageName();
+        String html = "<html><head><meta name='referrer' content='strict-origin-when-cross-origin'></head>"
+                + "<body style='margin:0;background:#000'><div id='v'></div>"
+                + "<script src='https://www.youtube.com/iframe_api'></script><script>"
+                + "var p;function onYouTubeIframeAPIReady(){p=new YT.Player('v',{width:'100%',height:'100%',videoId:'" + id + "',"
+                + "playerVars:{controls:0,playsinline:1,autoplay:1,origin:'" + base + "'}});}"
+                + "</script></body></html>";
+        activeWebView.loadDataWithBaseURL(base, html, "text/html", "utf-8", null);
+        mediaPanel.addView(activeWebView, new android.widget.LinearLayout.LayoutParams(-1, dp(200)));
+        startSeekUpdater();
+    }
+
     public void showInMediaPanel(String path) {
         runOnUiThread(() -> {
             if (mediaPanel == null) return;
@@ -1089,7 +1236,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             android.widget.TextView listBtn = new android.widget.TextView(this);
             listBtn.setText(" 📋 ");
             listBtn.setTextSize(15);
-            listBtn.setOnClickListener(v -> showPlaylistDialog());
+            listBtn.setOnClickListener(v -> {
+                if (floating) dockPlayer();
+                showPlaylistDialog();
+            });
             header.addView(listBtn);
 
             android.widget.TextView themeBtn = new android.widget.TextView(this);
@@ -1105,23 +1255,44 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             fullBtn.setText(" ⛶ ");
             fullBtn.setTextColor(th[1]);
             fullBtn.setTextSize(16);
-            fullBtn.setOnClickListener(v -> openFullScreen());
+            fullBtn.setOnClickListener(v -> {
+                if (floating) dockPlayer();
+                else openFullScreen();
+            });
             header.addView(fullBtn);
 
             android.widget.TextView closeBtn = new android.widget.TextView(this);
             closeBtn.setText(" ✕ ");
             closeBtn.setTextColor(0xFFFF6B6B);
             closeBtn.setTextSize(16);
-            closeBtn.setOnClickListener(v -> closeMediaPanel());
+            closeBtn.setOnClickListener(v -> {
+                dockPlayer();
+                closeMediaPanel();
+            });
+            android.widget.TextView floatBtn = new android.widget.TextView(this);
+            floatBtn.setText(" ⧉ ");
+            floatBtn.setTextColor(th[1]);
+            floatBtn.setTextSize(16);
+            floatBtn.setContentDescription("Ventana flotante");
+            floatBtn.setOnClickListener(v -> {
+                if (floating) dockPlayer();
+                else floatPlayer();
+            });
+            header.addView(floatBtn);
             header.addView(closeBtn);
+            mediaTitle.setOnTouchListener((v, e) -> dragPlayer(e));
             mediaPanel.addView(header);
 
             String lower = path.toLowerCase();
             try {
-                boolean isAudio = lower.endsWith(".mp3") || lower.endsWith(".wav") || lower.endsWith(".m4a") || lower.endsWith(".ogg") || (isStream && !lower.contains(".m3u8") && !lower.endsWith(".mp4"));
-                boolean isVideo = lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm") || lower.contains(".m3u8");
+                String yt = youTubeId(path);
+                String clean = lower.split("[?#]")[0];
+                boolean isVideo = yt == null && (clean.endsWith(".mp4") || clean.endsWith(".mkv") || clean.endsWith(".webm") || clean.endsWith(".m3u8"));
+                boolean isAudio = yt == null && !isVideo && (isStream || clean.endsWith(".mp3") || clean.endsWith(".wav") || clean.endsWith(".m4a") || clean.endsWith(".ogg") || clean.endsWith(".aac"));
 
-                if (isAudio) {
+                if (yt != null) {
+                    showYouTube(yt);
+                } else if (isAudio) {
                     mediaPlayer = new android.media.MediaPlayer();
                 mediaPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
@@ -1132,6 +1303,17 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 mediaPlayer.prepareAsync();
                 } else if (isVideo) {
                     activeVideoView = new android.widget.VideoView(this);
+                    activeVideoView.setOnPreparedListener(mp -> {
+                        if (activeVideoView == null) return;
+                        activeVideoView.start();
+                        if (btnPlayPause != null) btnPlayPause.setText("⏸");
+                        startSeekUpdater();
+                    });
+                    activeVideoView.setOnErrorListener((mp, what, extra) -> {
+                        android.util.Log.e("JarvisPanel", "Video what=" + what + " extra=" + extra + " url=" + path);
+                        android.widget.Toast.makeText(this, "Error de video " + what + " / " + extra, android.widget.Toast.LENGTH_LONG).show();
+                        return true;
+                    });
                     if (isStream) activeVideoView.setVideoURI(android.net.Uri.parse(path));
                     else activeVideoView.setVideoPath(path);
                     mediaPanel.addView(activeVideoView, new android.widget.LinearLayout.LayoutParams(-1, dp(180)));
@@ -1171,11 +1353,12 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     mediaPanel.addView(sv, new android.widget.LinearLayout.LayoutParams(-1, dp(160)));
                 }
 
-                if (isAudio || isVideo) {
+                if (isAudio || isVideo || yt != null) {
                     mediaSeek = new android.widget.SeekBar(this);
                     mediaSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
                         @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
                             if (!fromUser) return;
+                            if (activeWebView != null) { ytJs("p.seekTo(" + (p / 1000) + ",true)"); return; }
                             try {
                                 if (mediaPlayer != null) mediaPlayer.seekTo(p);
                                 else if (activeVideoView != null) activeVideoView.seekTo(p);
@@ -1199,12 +1382,14 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                         if (!playlist.isEmpty()) { playlistIdx = (playlistIdx - 1 + playlist.size()) % playlist.size(); showInMediaPanel(playlist.get(playlistIdx)[1]); }
                     }));
                     ctrls.addView(makeCtrlBtn("⏪", th[4], th[2], () -> {
+                        if (activeWebView != null) { ytJs("p.seekTo(Math.max(0,p.getCurrentTime()-10),true)"); return; }
                         try {
                             if (mediaPlayer != null) mediaPlayer.seekTo(Math.max(0, mediaPlayer.getCurrentPosition() - 10000));
                             else if (activeVideoView != null) activeVideoView.seekTo(Math.max(0, activeVideoView.getCurrentPosition() - 10000));
                         } catch (Exception ignored) {}
                     }));
                     btnPlayPause = makeCtrlBtn("▶", th[1], 0xFFFFFFFF, () -> {
+                        if (activeWebView != null) { ytJs("p.getPlayerState()==1?p.pauseVideo():p.playVideo()"); return; }
                         try {
                             if (mediaPlayer != null) {
                                 if (mediaPlayer.isPlaying()) { mediaPlayer.pause(); btnPlayPause.setText("▶"); }
@@ -1217,6 +1402,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     });
                     ctrls.addView(btnPlayPause);
                     ctrls.addView(makeCtrlBtn("⏹", th[4], th[2], () -> {
+                        if (activeWebView != null) { ytJs("p.pauseVideo();p.seekTo(0,true)"); btnPlayPause.setText("▶"); return; }
                         try {
                             if (mediaPlayer != null) { mediaPlayer.pause(); mediaPlayer.seekTo(0); }
                             else if (activeVideoView != null) { activeVideoView.pause(); activeVideoView.seekTo(0); }
@@ -1225,6 +1411,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                         } catch (Exception ignored) {}
                     }));
                     ctrls.addView(makeCtrlBtn("⏩", th[4], th[2], () -> {
+                        if (activeWebView != null) { ytJs("p.seekTo(p.getCurrentTime()+10,true)"); return; }
                         try {
                             if (mediaPlayer != null) mediaPlayer.seekTo(mediaPlayer.getCurrentPosition() + 10000);
                             else if (activeVideoView != null) activeVideoView.seekTo(activeVideoView.getCurrentPosition() + 10000);
@@ -1242,6 +1429,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 mediaPanel.addView(err);
             }
             mediaPanel.setVisibility(android.view.View.VISIBLE);
+            if (!floating) showPlayerAgain();
         });
     }
 
