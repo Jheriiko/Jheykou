@@ -692,6 +692,15 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (!cancelled) state("Pensando…");
         return result;
     }
+        String result = tools.run(name, args);
+        if ("run_command".equals(name) && result != null && !result.trim().isEmpty()) {
+            String out = result.trim();
+            if (out.length() > 350) out = out.substring(0, 350) + "…";
+            note("↳ " + out, GREEN);
+        }
+        if (!cancelled) state("Pensando…");
+        return result;
+    }
 
     /** Espera a que el usuario apruebe. Se llama desde el hilo del agente. */
     @Override
