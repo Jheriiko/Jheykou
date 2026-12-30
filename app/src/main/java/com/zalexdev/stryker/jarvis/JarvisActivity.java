@@ -611,7 +611,15 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     }
 
     private void bubble(String text, boolean mine) {
+        // Guardar el mensaje en la UI como antes
         runOnUiThread(() -> remember(new String[]{mine ? "me" : "jarvis", text}));
+        // Además, persistir el mensaje en MemoryStore para historial entre sesiones
+        try {
+            MemoryStore.addChatEntry(this, mine ? "user" : "assistant", text);
+        } catch (Throwable t) {
+            Log.e("JarvisActivity", "Error guardando chat en MemoryStore", t);
+        }
+    }
     }
 
     private void note(String text, int color) {
