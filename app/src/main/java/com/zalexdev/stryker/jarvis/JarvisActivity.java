@@ -1046,7 +1046,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private void openFullScreen() {
         if (currentMediaPath.isEmpty()) return;
         if (activeWebView != null) {
-            android.widget.Toast.makeText(this, "YouTube se ve en el panel", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, "Para agrandarlo usa ⧉", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         prevOrientation = getRequestedOrientation();
@@ -1300,6 +1300,52 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (activeWebView != null) activeWebView.evaluateJavascript("if(window.p&&p.getPlayerState){" + js + "}", null);
     }
 
+    private String forcedWeb;
+
+    public void showWebInPanel(String url) {
+        runOnUiThread(() -> {
+            forcedWeb = url;
+            showInMediaPanel(url);
+        });
+    }
+
+    private boolean isWebPage(String url) {
+        if (!url.startsWith("http")) return false;
+        if (url.equals(forcedWeb)) return true;
+        android.net.Uri u = android.net.Uri.parse(url);
+        String p = u.getPath() == null ? "" : u.getPath().toLowerCase();
+        return ((p.isEmpty() || p.equals("/")) && u.getPort() == -1 && u.getQuery() == null)
+                || p.endsWith(".html") || p.endsWith(".htm") || p.endsWith(".php");
+    }
+
+    private void showWebPage(String url) {
+        activeWebView = new android.webkit.WebView(this);
+        activeWebView.getSettings().setJavaScriptEnabled(true);
+        activeWebView.getSettings().setDomStorageEnabled(true);
+        activeWebView.getSettings().setUseWideViewPort(true);
+        activeWebView.getSettings().setLoadWithOverviewMode(true);
+        activeWebView.setWebChromeClient(new android.webkit.WebChromeClient());
+        activeWebView.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
+                String s = r.getUrl().getScheme();
+                return !("http".equals(s) || "https".equals(s));
+            }
+        });
+        // Para que el desplazamiento sea de la página y no del chat
+        activeWebView.setOnTouchListener((v, e) -> {
+            v.getParent().requestDisallowInterceptTouchEvent(true);
+            return false;
+        });
+        activeWebView.loadUrl(url);
+        android.widget.TextView backBtn = new android.widget.TextView(this);
+        backBtn.setText("← Atrás");
+        backBtn.setTextColor(0xFFFFFFFF);
+        backBtn.setPadding(dp(8), dp(6), dp(8), dp(6));
+        backBtn.setOnClickListener(v -> { if (activeWebView != null && activeWebView.canGoBack()) activeWebView.goBack(); });
+        mediaPanel.addView(backBtn);
+        mediaPanel.addView(activeWebView, new android.widget.LinearLayout.LayoutParams(-1, dp(320)));
+    }
+
     private void showYouTube(String id) {
         activeWebView = new android.webkit.WebView(this);
         activeWebView.getSettings().setJavaScriptEnabled(true);
@@ -1396,11 +1442,15 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             String lower = path.toLowerCase();
             try {
                 String yt = youTubeId(path);
+                boolean web = yt == null && isWebPage(path);
+                forcedWeb = web ? path : null;
                 String clean = lower.split("[?#]")[0];
-                boolean isVideo = yt == null && (clean.endsWith(".mp4") || clean.endsWith(".mkv") || clean.endsWith(".webm") || clean.endsWith(".m3u8"));
-                boolean isAudio = yt == null && !isVideo && (isStream || clean.endsWith(".mp3") || clean.endsWith(".wav") || clean.endsWith(".m4a") || clean.endsWith(".ogg") || clean.endsWith(".aac"));
+                boolean isVideo = yt == null && !web && (clean.endsWith(".mp4") || clean.endsWith(".mkv") || clean.endsWith(".webm") || clean.endsWith(".m3u8"));
+                boolean isAudio = yt == null && !web && !isVideo && (isStream || clean.endsWith(".mp3") || clean.endsWith(".wav") || clean.endsWith(".m4a") || clean.endsWith(".ogg") || clean.endsWith(".aac"));
 
-                if (yt != null) {
+                if (web) {
+                    showWebPage(path);
+                } else if (yt != null) {
                     showYouTube(yt);
                 } else if (isAudio) {
                     mediaPlayer = new android.media.MediaPlayer();

@@ -99,6 +99,7 @@ final class Tools {
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
+            .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
             .put(tool("play_youtube", "Busca en YouTube una canción o video y lo reproduce en el panel. Úsala siempre que el usuario pida poner, buscar o reproducir música o videos; no uses run_command para eso. busqueda: artista y título", "busqueda"))
             .put(tool("player_window", "Cambia el reproductor. orden: grande, pequeno, completo (todo el ancho), ancho N (220 a 400), alto N (110 a 500), mover X Y (mover 0 0 es arriba, mover 0 500 es abajo), flotar, anclar (volver al chat), cerrar", "orden"));
     }
@@ -214,6 +215,13 @@ final class Tools {
                 return "Orden enviada al reproductor. Si no hay nada abierto en el panel, no cambia nada.";
             }
             case "my_rules": return editRules(a.getString("accion"), a.optString("buscar", ""), a.optString("texto", ""));
+            case "open_web": {
+                String url = a.getString("url").trim();
+                if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
+                if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
+                JarvisActivity.activeInstance.showWebInPanel(url);
+                return "Cargando en el panel (no se ha comprobado que la página haya abierto): " + url;
+            }
             case "remember": {
                     String fact = a.getString("fact");
                 if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
