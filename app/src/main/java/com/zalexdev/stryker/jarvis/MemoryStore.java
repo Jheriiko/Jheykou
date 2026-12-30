@@ -61,6 +61,32 @@ public class MemoryStore {
         writeArray(ctx, arr);
     }
 
+    /**
+     * Adds a chat entry (role + content) to the persistent memory. The entry is stored as a JSON
+     * object with the fields "timestamp", "role" and "content" inside the same JSON array file.
+     * This allows Jarvis to recall the full conversation history across app restarts.
+     */
+    public static synchronized void addChatEntry(Context ctx, String role, String content) {
+        JSONArray arr = new JSONArray();
+        try {
+            String existing = getAll(ctx);
+            arr = new JSONArray(existing);
+        } catch (JSONException e) {
+            Log.w(TAG, "Corrupted memory file while adding chat entry, resetting", e);
+            arr = new JSONArray();
+        }
+        try {
+            org.json.JSONObject obj = new org.json.JSONObject();
+            obj.put("timestamp", System.currentTimeMillis());
+            obj.put("role", role);
+            obj.put("content", content);
+            arr.put(obj);
+        } catch (JSONException e) {
+            Log.e(TAG, "Failed to build chat entry JSON", e);
+        }
+        writeArray(ctx, arr);
+    }
+
     private static void writeArray(Context ctx, JSONArray arr) {
         File f = new File(ctx.getFilesDir(), FILE_NAME);
         try (FileOutputStream fos = new FileOutputStream(f, false)) {
