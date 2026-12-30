@@ -1126,11 +1126,19 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     public void playerWindow(String order) {
         String[] a = order.trim().toLowerCase().split("\\s+");
         if (a[0].equals("anclar")) { dockPlayer(); return; }
+        if (a[0].equals("cerrar")) { dockPlayer(); closeMediaPanel(); return; }
         if (mediaPanel.getChildCount() == 0) return;
         floatPlayer();
         if (!floating) return;
         try {
-            if (a[0].equals("completo")) {
+            if (a[0].equals("grande")) {
+                floatParams.width = -1;
+                floatParams.x = 0;
+                setVideoHeight(dp(330));
+            } else if (a[0].startsWith("peque")) {
+                floatParams.width = dp(240);
+                setVideoHeight(dp(140));
+            } else if (a[0].equals("completo")) {
                 floatParams.width = -1;
                 floatParams.x = 0;
             } else if (a[0].equals("ancho")) {

@@ -97,7 +97,9 @@ final class Tools {
                 .put(tool("press", "Botón del sistema. button: back o home", "button"))
                 .put(tool("lock_screen", "Bloquea la pantalla"))
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
-            .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat", "path"));
+            .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
+            .put(tool("play_youtube", "Busca en YouTube una canción o video y lo reproduce en el panel. Úsala siempre que el usuario pida poner, buscar o reproducir música o videos; no uses run_command para eso. busqueda: artista y título", "busqueda"))
+            .put(tool("player_window", "Cambia el reproductor. orden: grande, pequeno, completo (todo el ancho), ancho N (220 a 400), alto N (110 a 500), mover X Y (mover 0 0 es arriba, mover 0 500 es abajo), flotar, anclar (volver al chat), cerrar", "orden"));
     }
 
     /**
@@ -202,6 +204,14 @@ final class Tools {
                 JarvisActivity.activeInstance.showInMediaPanel(p);
                 return "Abierto en el panel multimedia: " + p;
             }
+            case "play_youtube": return playYouTube(a.getString("busqueda"));
+            case "player_window": {
+                String order = a.getString("orden");
+                JarvisActivity player = JarvisActivity.activeInstance;
+                if (player == null) return "La interfaz de Jarvis no está abierta.";
+                player.runOnUiThread(() -> player.playerWindow(order));
+                return "Orden enviada al reproductor. Si no hay nada abierto en el panel, no cambia nada.";
+            }
             case "remember": {
                     String fact = a.getString("fact");
                 if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
@@ -233,6 +243,21 @@ final class Tools {
 
     }
 
+
+    private String playYouTube(String query) {
+        if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
+        GuestEngine guest = new Core(activity).guest();
+        if (guest.statusBlocking() != GuestEngine.State.READY) return "La máquina virtual no está iniciada.";
+        String safe = "'" + ("ytsearch1:" + query).replace("'", "'\\''") + "'";
+        for (String line : guest.exec("yt-dlp --flat-playlist --print url " + safe + " 2>/dev/null")) {
+            String url = line.trim();
+            if (url.startsWith("https://www.youtube.com/")) {
+                JarvisActivity.activeInstance.showInMediaPanel(url);
+                return "Abierto en el panel: " + url;
+            }
+        }
+        return "No encontré el video. Revisa la conexión o que yt-dlp esté instalado.";
+    }
 
     private boolean share(String what) {
         return ui.approve("Jarvis quiere leer " + what + " y enviarlo a Cloudflare. ¿Permitir?");
