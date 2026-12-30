@@ -401,8 +401,21 @@ final class Tools {
             Location l = manager.getLastKnownLocation(provider);
             if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
         }
-        return best == null ? "Sin ubicación todavía."
-                : best.getLatitude() + ", " + best.getLongitude() + " (" + new Date(best.getTime()) + ")";
+        if (best == null) return "Sin ubicación todavía.";
+        String city = "";
+        try {
+            List<android.location.Address> found = new android.location.Geocoder(activity, new Locale("es", "CO"))
+                    .getFromLocation(best.getLatitude(), best.getLongitude(), 1);
+            if (found != null && !found.isEmpty()) {
+                android.location.Address x = found.get(0);
+                city = "Ciudad: " + x.getLocality() + ", " + x.getAdminArea() + ", " + x.getCountryName() + ". ";
+            }
+        } catch (java.io.IOException e) {
+            Log.e("Tools", "Geocoder", e);
+        }
+        if (city.isEmpty()) city = "Ciudad no disponible: no la adivines. ";
+        return city + "Coordenadas: " + best.getLatitude() + ", " + best.getLongitude()
+                + " (" + new Date(best.getTime()) + ")";
     }
 
     private String contact(String name) {
