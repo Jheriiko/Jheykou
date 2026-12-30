@@ -588,7 +588,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 + "- Revisa con gh run list y gh run view ID (espera con sleep 60; no uses gh run watch). "
                 + "Si falla, gh run view ID --log-failed, corrige y repite.\n"
                 + "- Descarga el APK con gh run download ID -D /host/apk-ID y dile la ruta para instalarlo.\n"
-                + "Lo que sabes del usuario:\n" + Tools.memory(this);
+                + "Lo que sabes del usuario:\n" + Tools.memory(this)
+                + (MemoryStore.getRecentChat(this, 15).isEmpty() ? "" : "\n\nHistorial reciente de chats anteriores:\n" + MemoryStore.getRecentChat(this, 15));
         input.setText("");
         show(0);
         bubble(text, true);

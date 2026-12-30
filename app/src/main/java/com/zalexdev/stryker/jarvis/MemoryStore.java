@@ -95,4 +95,24 @@ public class MemoryStore {
             Log.e(TAG, "Error writing memory file", e);
         }
     }
+
+    /** Devuelve los últimos mensajes guardados en formato legible para el prompt de Jarvis. */
+    public static synchronized String getRecentChat(Context ctx, int limit) {
+        try {
+            JSONArray arr = new JSONArray(getAll(ctx));
+            int start = Math.max(0, arr.length() - limit);
+            StringBuilder sb = new StringBuilder();
+            for (int i = start; i < arr.length(); i++) {
+                org.json.JSONObject obj = arr.optJSONObject(i);
+                if (obj != null && obj.has("role") && obj.has("content")) {
+                    String r = obj.optString("role", "user").equals("user") ? "Usuario" : "Jarvis";
+                    sb.append(r).append(": ").append(obj.optString("content", "")).append("\n");
+                }
+            }
+            return sb.toString().trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
 }
