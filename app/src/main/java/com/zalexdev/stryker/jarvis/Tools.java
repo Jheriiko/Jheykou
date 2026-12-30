@@ -221,6 +221,8 @@ final class Tools {
             return "Error: " + e.getMessage();
         }
 
+    }
+
     private boolean share(String what) {
         return ui.approve("Jarvis quiere leer " + what + " y enviarlo a Cloudflare. ¿Permitir?");
     }
