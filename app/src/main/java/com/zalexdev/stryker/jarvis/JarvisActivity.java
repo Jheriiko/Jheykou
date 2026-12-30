@@ -1123,8 +1123,13 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
                 if (isAudio) {
                     mediaPlayer = new android.media.MediaPlayer();
-                    mediaPlayer.setDataSource(path);
-                    mediaPlayer.prepareAsync();
+                mediaPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build());
+                mediaPlayer.setOnPreparedListener(mp -> mp.start());
+                mediaPlayer.setDataSource(path);
+                mediaPlayer.prepareAsync();
                 } else if (isVideo) {
                     activeVideoView = new android.widget.VideoView(this);
                     if (isStream) activeVideoView.setVideoURI(android.net.Uri.parse(path));
