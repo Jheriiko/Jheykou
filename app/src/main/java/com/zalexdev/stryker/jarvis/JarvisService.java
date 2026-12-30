@@ -18,17 +18,16 @@ public class JarvisService extends Service {
 
     private PowerManager.WakeLock lock;
 
-    static void update(Context c, String text) { if (true) return;
+    static void update(Context c, String text) {
         Intent i = new Intent(c, JarvisService.class).putExtra("text", text);
         try {
-            if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
-            else c.startService(i);
+            c.startService(i);
         } catch (Exception ignored) {
             // Sin notificación Jarvis sigue trabajando.
         }
     }
 
-    static void stop(Context c) { if (true) return;
+    static void stop(Context c) {
         // Pasa por onStartCommand para no parar el servicio antes de que llame a startForeground.
         try {
             c.startService(new Intent(c, JarvisService.class).putExtra("stop", true));
@@ -52,8 +51,8 @@ public class JarvisService extends Service {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String text = intent == null ? null : intent.getStringExtra("text");
         if (text == null) text = "Trabajando…";
-        startForeground(7712, builder.setSmallIcon(R.drawable.tune).setContentTitle("Jarvis")
-                .setContentText(text).setContentIntent(open).setOngoing(true).build());
+        try { startForeground(7712, builder.setSmallIcon(R.drawable.tune).setContentTitle("Jarvis")
+                .setContentText(text).setContentIntent(open).setOngoing(true).build()); } catch (Exception e) { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-segundo-plano.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} }
         if (lock == null) {
             lock = ((PowerManager) getSystemService(POWER_SERVICE))
                     .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "jeykou:jarvis");

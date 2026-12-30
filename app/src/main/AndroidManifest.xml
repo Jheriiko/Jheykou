@@ -345,7 +345,12 @@
             android:resource="@array/preloaded_fonts" />
         <service
             android:name=".jarvis.JarvisService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the Jarvis assistant working on a task the user asked for." />
+        </service>
     </application>
 
 </manifest>
