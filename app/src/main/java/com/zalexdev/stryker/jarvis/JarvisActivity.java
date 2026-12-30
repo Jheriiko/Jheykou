@@ -620,7 +620,6 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             Log.e("JarvisActivity", "Error guardando chat en MemoryStore", t);
         }
     }
-    }
 
     private void note(String text, int color) {
         runOnUiThread(() -> remember(new String[]{color == RED ? "red" : "note", text}));
