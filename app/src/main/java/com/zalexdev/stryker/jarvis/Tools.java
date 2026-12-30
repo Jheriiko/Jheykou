@@ -239,7 +239,7 @@ final class Tools {
         if (!ui.approve("¿Ejecutar este comando en Linux?\n\n" + command)) return DENIED;
         GuestEngine guest = new Core(activity).guest();
         if (guest.statusBlocking() != GuestEngine.State.READY) return "La máquina virtual no está iniciada.";
-        String out = String.join("\n", guest.exec(command));
+        String out = String.join("\n", guest.exec("{ " + command + "\n} 2>&1; echo \"[código $?]\""));
         return out.isEmpty() ? "(sin salida)" : out;
     }
 
