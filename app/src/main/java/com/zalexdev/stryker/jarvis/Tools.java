@@ -103,7 +103,9 @@ final class Tools {
 
     /** Oculta números de 4 a 8 cifras (códigos de verificación) antes de enviar texto a la nube. */
     static String hideCodes(String text) {
-        return text.replaceAll("(?<!\\d)\\d{4,8}(?!\\d)", "****");
+        // Primero los partidos en dos grupos (123 456, 1234-5678), sin tocar teléfonos de más grupos.
+        return text.replaceAll("(?<!\\d)(?<!\\d[ -])\\d{3,4}[ -]\\d{3,4}(?![ -]?\\d)", "****")
+                .replaceAll("(?<!\\d)\\d{4,8}(?!\\d)", "****");
     }
 
     String run(String name, JSONObject a) {
@@ -153,9 +155,10 @@ final class Tools {
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
                     if (!ui.approve("¿Tocar «" + a.getString("text") + "» en la app de atrás?")) return DENIED;
                     ui.leaveScreen();
-                    return JarvisAccessibility.instance.tap(a.getString("text")) ? "Tocado." : "No lo encontré.";
+                    return JarvisAccessibility.instance.tap(a.getString("text"));
                 case "press":
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    ui.leaveScreen();
                     JarvisAccessibility.instance.press("home".equals(a.getString("button")));
                     return "Hecho.";
                 case "lock_screen": return lock();

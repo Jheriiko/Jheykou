@@ -171,7 +171,12 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     }
 
     private void send(String text) {
-        if (busy || text.trim().isEmpty()) return;
+        if (text.trim().isEmpty()) return;
+        if (busy) {
+            input.setText(text);
+            Toast.makeText(this, "Jarvis sigue ocupado. Espera o toca DETENER.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         final String account = load("account");
         final String token = load("token");
         if (account.isEmpty() || token.isEmpty()) {
@@ -202,6 +207,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     private void stop() {
         cancelled = true;
+        agent.abort();
         if (voice != null) voice.stop();
         if (dialog != null) dialog.dismiss();
         if (waiting != null) waiting.countDown();
@@ -284,6 +290,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onDestroy() {
         cancelled = true;
+        agent.abort();
         if (waiting != null) waiting.countDown();
         if (voice != null) voice.shutdown();
         worker.shutdown();

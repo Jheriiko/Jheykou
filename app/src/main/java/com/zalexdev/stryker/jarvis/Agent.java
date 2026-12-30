@@ -1,6 +1,7 @@
 package com.zalexdev.stryker.jarvis;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -24,6 +25,14 @@ final class Agent {
     private static final int MAX_RESULT = 4000;
 
     private final JSONArray history = new JSONArray();
+    private volatile HttpURLConnection current;
+    private int rejected;
+
+    /** Corta la petición en curso. Va en otro hilo: cerrar el socket es una operación de red. */
+    void abort() {
+        final HttpURLConnection c = current;
+        if (c != null) new Thread(c::disconnect).start();
+    }
 
     void reset() {
         while (history.length() > 0) history.remove(0);
@@ -44,16 +53,27 @@ final class Agent {
                 JSONObject body = new JSONObject().put("model", model).put("messages", messages)
                         .put("tools", Tools.schema()).put("max_tokens", 1200);
 
-                JSONObject reply = post(account, token, body).getJSONArray("choices")
-                        .getJSONObject(0).getJSONObject("message");
-                if (host.cancelled()) return;
+                JSONObject choice = post(host, account, token, body).getJSONArray("choices").getJSONObject(0);
+                JSONObject reply = choice.getJSONObject("message");
+                rejected = 0;
+                if (host.cancelled()) {
+                    close("(Detenido por el usuario.)");
+                    return;
+                }
                 String content = reply.isNull("content") ? "" : reply.optString("content", "");
                 JSONArray calls = reply.optJSONArray("tool_calls");
 
                 JSONObject stored = new JSONObject().put("role", "assistant").put("content", content);
                 if (calls == null || calls.length() == 0) {
+                    if (content.trim().isEmpty()) {
+                        close("(Sin respuesta.)");
+                        host.say("La IA no devolvió respuesta"
+                                + ("length".equals(choice.optString("finish_reason")) ? " (se quedó sin espacio)" : "")
+                                + ". No des la tarea por terminada.");
+                        return;
+                    }
                     history.put(stored);
-                    host.say(content.isEmpty() ? "Listo." : content);
+                    host.say(content);
                     return;
                 }
                 history.put(stored.put("tool_calls", calls));
@@ -67,7 +87,11 @@ final class Agent {
                     } else {
                         host.step(name);
                         String raw = function.optString("arguments", "{}");
-                        result = host.runTool(name, new JSONObject(raw.isEmpty() ? "{}" : raw));
+                        try {
+                            result = host.runTool(name, new JSONObject(raw.isEmpty() ? "{}" : raw));
+                        } catch (JSONException e) {
+                            result = "Error: argumentos no válidos.";
+                        }
                     }
                     if (result.length() > MAX_RESULT) result = result.substring(0, MAX_RESULT) + "…";
                     history.put(new JSONObject().put("role", "tool")
@@ -76,16 +100,39 @@ final class Agent {
             }
             if (!host.cancelled()) host.say("Llegué al máximo de pasos. Dime si continúo.");
         } catch (Exception e) {
-            // Un historial a medias rompería la siguiente petición.
-            reset();
-            host.say("Error: " + e.getMessage());
+            if (host.cancelled()) {
+                close("(Detenido por el usuario.)");
+                return;
+            }
+            String message = String.valueOf(e.getMessage());
+            boolean bad = message.startsWith("Cloudflare 400") || message.startsWith("Cloudflare 413");
+            // Si Cloudflare rechaza dos veces seguidas, el problema puede ser el propio historial.
+            if (bad && ++rejected >= 2) {
+                rejected = 0;
+                reset();
+                host.say("Error: " + message + "\nBorré la conversación para poder seguir.");
+                return;
+            }
+            close("(Se interrumpió por un error.)");
+            host.say("Error: " + message);
         }
     }
 
-    private static JSONObject post(String account, String token, JSONObject body) throws Exception {
+    /** Cierra el turno para que el historial siga siendo válido sin borrarlo. */
+    private void close(String note) {
+        try {
+            history.put(new JSONObject().put("role", "assistant").put("content", note));
+        } catch (JSONException e) {
+            reset();
+        }
+    }
+
+    private JSONObject post(Host host, String account, String token, JSONObject body) throws Exception {
         URL url = new URL("https://api.cloudflare.com/client/v4/accounts/" + account + "/ai/v1/chat/completions");
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        current = c;
         try {
+            if (host.cancelled()) throw new Exception("Detenido.");
             c.setRequestMethod("POST");
             c.setConnectTimeout(20000);
             c.setReadTimeout(90000);
@@ -102,6 +149,7 @@ final class Agent {
             }
             return new JSONObject(text);
         } finally {
+            current = null;
             c.disconnect();
         }
     }
