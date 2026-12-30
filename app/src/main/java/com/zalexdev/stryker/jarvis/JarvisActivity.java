@@ -60,6 +60,18 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private ScrollView scroll;
     private android.widget.LinearLayout mediaPanel;
     private android.media.MediaPlayer mediaPlayer;
+    private android.widget.VideoView activeVideoView;
+    private android.widget.SeekBar mediaSeek;
+    private android.widget.TextView mediaTime, mediaTitle, btnPlayPause;
+    private android.os.Handler mediaHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable seekUpdater;
+    private String currentMediaPath = "";
+    private boolean isStream = false;
+    private int currentThemeIdx = 0;
+    private java.util.List<String[]> playlist = new java.util.ArrayList<>();
+    private int playlistIdx = -1;
+    private android.app.Dialog fullScreenDialog;
+    private int prevOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     static JarvisActivity activeInstance;
     private TextView status;
     private TextView stopChip;
@@ -91,7 +103,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setTitle("Sensei del Código"); final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-crash.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} if (old != null) old.uncaughtException(t, e); });
+        setTitle("Jarvis"); final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-crash.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} if (old != null) old.uncaughtException(t, e); });
         tools = new Tools(this, this);
 
         buildUi();
@@ -151,10 +163,6 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         mediaPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
         mediaPanel.setVisibility(android.view.View.GONE);
         mediaPanel.setPadding(dp(10), dp(8), dp(10), dp(8));
-        android.graphics.drawable.GradientDrawable mpBg = new android.graphics.drawable.GradientDrawable();
-        mpBg.setColor(0xFF1A2230);
-        mpBg.setCornerRadius(dp(14));
-        mediaPanel.setBackground(mpBg);
         android.widget.LinearLayout.LayoutParams mpLp = new android.widget.LinearLayout.LayoutParams(-1, -2);
         mpLp.setMargins(0, dp(6), 0, dp(6));
         page.addView(mediaPanel, mpLp);
@@ -362,7 +370,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         LinearLayout list = column();
         toggle(list, "Voz al responder", "voice");
         toggle(list, "Animaciones", "animate");
-        item(list, "Proveedor (URL/Cloudflare) y modelo", "Editar", v -> settings());
+        item(list, "Cuenta de Cloudflare y modelo", "Editar", v -> settings());
         item(list, "Permisos del teléfono", "Abrir",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         item(list, "Conversación actual", "Borrar", v -> {
@@ -584,7 +592,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             return;
         }
         final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
-        final String system = "Eres Sensei del Código, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
+        final String system = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
                 + "en su teléfono Android. Tu trabajo es cumplir lo que te pida hasta terminarlo, sin pedir permiso "
                 + "ni pedirle que haga pasos que tú puedes hacer. Habla en español, breve y natural.\n"
                 + "Reglas:\n"
@@ -852,490 +860,6 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         worker.shutdown();
         super.onDestroy();
     }
-
-    private void closeMediaPanel() {
-        try {
-            if (mediaPlayer != null) {
-                mediaPlayer.stop();
-                mediaPlayer.release();
-                mediaPlayer = null;
-            }
-        } catch (Exception ignored) {}
-        if (mediaPanel != null) {
-            mediaPanel.removeAllViews();
-            mediaPanel.setVisibility(android.view.View.GONE);
-        }
-    }
-
-    public void showInMediaPanel(String path) {
-        runOnUiThread(() -> {
-            if (mediaPanel == null) return;
-            closeMediaPanel();
-            java.io.File f = new java.io.File(path);
-            if (!f.exists()) return;
-
-            android.widget.LinearLayout header = new android.widget.LinearLayout(this);
-            header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            android.widget.TextView title = new android.widget.TextView(this);
-            title.setText(f.getName());
-            title.setTextColor(0xFFFFFFFF);
-            title.setTextSize(13);
-            title.setSingleLine(true);
-            header.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
-            android.widget.TextView closeBtn = new android.widget.TextView(this);
-            closeBtn.setText(" ✕ ");
-            closeBtn.setTextColor(0xFFFF6B6B);
-            closeBtn.setTextSize(16);
-            closeBtn.setOnClickListener(v -> closeMediaPanel());
-            header.addView(closeBtn);
-            mediaPanel.addView(header);
-
-            String lower = f.getName().toLowerCase();
-            try {
-                if (lower.endsWith(".mp3") || lower.endsWith(".wav") || lower.endsWith(".m4a") || lower.endsWith(".ogg")) {
-                    mediaPlayer = new android.media.MediaPlayer();
-                    mediaPlayer.setDataSource(f.getAbsolutePath());
-                    mediaPlayer.prepare();
-                    mediaPlayer.start();
-                    android.widget.Button playBtn = new android.widget.Button(this);
-                    playBtn.setText("⏸ Pausar");
-                    playBtn.setOnClickListener(v -> {
-                        if (mediaPlayer == null) return;
-                        if (mediaPlayer.isPlaying()) { mediaPlayer.pause(); playBtn.setText("▶ Reproducir"); }
-                        else { mediaPlayer.start(); playBtn.setText("⏸ Pausar"); }
-                    });
-                    mediaPanel.addView(playBtn);
-                } else if (lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm")) {
-                    android.widget.VideoView vv = new android.widget.VideoView(this);
-                    vv.setVideoPath(f.getAbsolutePath());
-                    vv.setMediaController(new android.widget.MediaController(this));
-                    mediaPanel.addView(vv, new android.widget.LinearLayout.LayoutParams(-1, dp(190)));
-                    vv.start();
-                } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) {
-                    android.widget.ImageView iv = new android.widget.ImageView(this);
-                    iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()));
-                    iv.setAdjustViewBounds(true);
-                    iv.setMaxHeight(dp(200));
-                    mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
-                } else if (lower.endsWith(".pdf")) {
-                    android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-                    android.graphics.pdf.PdfRenderer renderer = new android.graphics.pdf.PdfRenderer(pfd);
-                    if (renderer.getPageCount() > 0) {
-                        android.graphics.pdf.PdfRenderer.Page p = renderer.openPage(0);
-                        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(p.getWidth(), p.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-                        p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                        p.close();
-                        android.widget.ImageView iv = new android.widget.ImageView(this);
-                        iv.setImageBitmap(bmp);
-                        iv.setAdjustViewBounds(true);
-                        iv.setMaxHeight(dp(220));
-                        mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
-                    }
-                    renderer.close();
-                    pfd.close();
-                } else {
-                    byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
-                    String txt = new String(data, java.nio.charset.StandardCharsets.UTF_8);
-                    if (txt.length() > 3000) txt = txt.substring(0, 3000) + "\n...";
-                    ScrollView sv = new ScrollView(this);
-                    android.widget.TextView tv = new android.widget.TextView(this);
-                    tv.setText(txt);
-                    tv.setTextColor(0xFFD6E2F0);
-                    tv.setTextSize(11);
-                    tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-                    sv.addView(tv);
-                    mediaPanel.addView(sv, new android.widget.LinearLayout.LayoutParams(-1, dp(160)));
-                }
-            } catch (Exception e) {
-                android.widget.TextView err = new android.widget.TextView(this);
-                err.setText("Error: " + e.getMessage());
-                err.setTextColor(0xFFFF8888);
-                mediaPanel.addView(err);
-            }
-            mediaPanel.setVisibility(android.view.View.VISIBLE);
-        });
-    }
-
-
-    private int parseColorSafe(String hex, int fallback) {
-        try { return android.graphics.Color.parseColor(hex); } catch (Exception e) { return fallback; }
-    }
-
-    private int[] getPanelTheme() {
-        // {bg, accent, text, subtext, btn_bg}
-        int[][] presets = new int[][]{
-            {0xFF1A2230, 0xFF8B5CF6, 0xFFFFFFFF, 0xFF94A3B8, 0xFF2A2438}, // Cyberpunk
-            {0xFF0F172A, 0xFF10B981, 0xFFFFFFFF, 0xFF94A3B8, 0xFF1E293B}, // Esmeralda
-            {0xFF18181B, 0xFFF43F5E, 0xFFFFFFFF, 0xFFA1A1AA, 0xFF27272A}, // Carmesí
-            {0xFF0A0A0A, 0xFF38BDF8, 0xFFFFFFFF, 0xFF94A3B8, 0xFF171717}  // Minimal
-        };
-        if (currentThemeIdx == 0) {
-            java.io.File tf = new java.io.File("/storage/emulated/0/Stryker/panel_theme.json");
-            if (!tf.exists()) tf = new java.io.File("/sdcard/Stryker/panel_theme.json");
-            if (tf.exists()) {
-                try {
-                    String j = new String(java.nio.file.Files.readAllBytes(tf.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-                    org.json.JSONObject o = new org.json.JSONObject(j);
-                    return new int[]{
-                        parseColorSafe(o.optString("bg", "#1A2230"), presets[0][0]),
-                        parseColorSafe(o.optString("accent", "#8B5CF6"), presets[0][1]),
-                        parseColorSafe(o.optString("text", "#FFFFFF"), presets[0][2]),
-                        parseColorSafe(o.optString("subtext", "#94A3B8"), presets[0][3]),
-                        parseColorSafe(o.optString("btn_bg", "#2A2438"), presets[0][4])
-                    };
-                } catch (Exception ignored) {}
-            }
-        }
-        return presets[currentThemeIdx % presets.length];
-    }
-
-    private String fmtTime(int ms) {
-        int s = Math.max(0, ms / 1000);
-        return String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60);
-    }
-
-    private void stopSeekUpdater() {
-        if (seekUpdater != null) mediaHandler.removeCallbacks(seekUpdater);
-    }
-
-    private void startSeekUpdater() {
-        stopSeekUpdater();
-        seekUpdater = new Runnable() {
-            @Override public void run() {
-                try {
-                    int pos = 0, dur = 0;
-                    if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                        pos = mediaPlayer.getCurrentPosition();
-                        dur = mediaPlayer.getDuration();
-                    } else if (activeVideoView != null && activeVideoView.isPlaying()) {
-                        pos = activeVideoView.getCurrentPosition();
-                        dur = activeVideoView.getDuration();
-                    }
-                    if (mediaSeek != null && dur > 0) {
-                        mediaSeek.setMax(dur);
-                        mediaSeek.setProgress(pos);
-                    }
-                    if (mediaTime != null) {
-                        mediaTime.setText(dur > 0 ? (fmtTime(pos) + " / " + fmtTime(dur)) : "EN VIVO");
-                    }
-                } catch (Exception ignored) {}
-                mediaHandler.postDelayed(this, 500);
-            }
-        };
-        mediaHandler.post(seekUpdater);
-    }
-
-    private void closeMediaPanel() {
-        stopSeekUpdater();
-        try {
-            if (mediaPlayer != null) {
-                mediaPlayer.stop();
-                mediaPlayer.release();
-                mediaPlayer = null;
-            }
-        } catch (Exception ignored) {}
-        try {
-            if (activeVideoView != null) {
-                activeVideoView.stopPlayback();
-                activeVideoView = null;
-            }
-        } catch (Exception ignored) {}
-        if (mediaPanel != null) {
-            mediaPanel.removeAllViews();
-            mediaPanel.setVisibility(android.view.View.GONE);
-        }
-    }
-
-    private android.widget.TextView makeCtrlBtn(String label, int bgColor, int txtColor, Runnable onClick) {
-        android.widget.TextView b = new android.widget.TextView(this);
-        b.setText(label);
-        b.setTextColor(txtColor);
-        b.setTextSize(14);
-        b.setGravity(android.view.Gravity.CENTER);
-        b.setPadding(dp(8), dp(6), dp(8), dp(6));
-        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-        gd.setColor(bgColor);
-        gd.setCornerRadius(dp(10));
-        b.setBackground(gd);
-        b.setOnClickListener(v -> onClick.run());
-        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMargins(dp(2), 0, dp(2), 0);
-        b.setLayoutParams(lp);
-        return b;
-    }
-
-    private void loadJsonPlaylist(String type) {
-        playlist.clear();
-        String name = type.equals("tv") ? "tv_list.json" : "radio_list.json";
-        java.io.File f = new java.io.File("/storage/emulated/0/Stryker/" + name);
-        if (!f.exists()) f = new java.io.File("/sdcard/Stryker/" + name);
-        if (!f.exists()) return;
-        try {
-            String j = new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8);
-            org.json.JSONArray arr = new org.json.JSONArray(j);
-            for (int i = 0; i < arr.length(); i++) {
-                org.json.JSONObject o = arr.getJSONObject(i);
-                playlist.add(new String[]{o.optString("name", "Item " + (i+1)), o.optString("url", "")});
-            }
-        } catch (Exception ignored) {}
-    }
-
-    private void showPlaylistDialog() {
-        String[] tabs = {"📻 Radio", "📺 TV"};
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("Listas de streaming")
-            .setItems(tabs, (d, which) -> {
-                loadJsonPlaylist(which == 1 ? "tv" : "radio");
-                if (playlist.isEmpty()) {
-                    android.widget.Toast.makeText(this, "Lista vacía", android.widget.Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                String[] names = new String[playlist.size()];
-                for (int i = 0; i < playlist.size(); i++) names[i] = playlist.get(i)[0];
-                new android.app.AlertDialog.Builder(this)
-                    .setTitle(which == 1 ? "Canales de TV" : "Emisoras de Radio")
-                    .setItems(names, (d2, idx) -> {
-                        playlistIdx = idx;
-                        showInMediaPanel(playlist.get(idx)[1]);
-                    }).show();
-            }).show();
-    }
-
-    private void openFullScreen() {
-        if (currentMediaPath.isEmpty()) return;
-        prevOrientation = getRequestedOrientation();
-        if (fullScreenDialog != null && fullScreenDialog.isShowing()) fullScreenDialog.dismiss();
-        fullScreenDialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        root.setBackgroundColor(0xFF000000);
-
-        String lower = currentMediaPath.toLowerCase();
-        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) {
-            android.widget.ImageView iv = new android.widget.ImageView(this);
-            iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(currentMediaPath));
-            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            root.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        } else {
-            android.widget.VideoView vv = new android.widget.VideoView(this);
-            if (isStream) vv.setVideoURI(android.net.Uri.parse(currentMediaPath));
-            else vv.setVideoPath(currentMediaPath);
-            vv.setMediaController(new android.widget.MediaController(this));
-            android.widget.FrameLayout.LayoutParams vlp = new android.widget.FrameLayout.LayoutParams(-1, -1, android.view.Gravity.CENTER);
-            root.addView(vv, vlp);
-            vv.start();
-        }
-
-        android.widget.LinearLayout bar = new android.widget.LinearLayout(this);
-        bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        bar.setPadding(dp(12), dp(12), dp(12), dp(12));
-        android.widget.TextView rot = new android.widget.TextView(this);
-        rot.setText(" ↻ Girar ");
-        rot.setTextColor(0xFFFFFFFF);
-        rot.setBackgroundColor(0x99000000);
-        rot.setPadding(dp(10), dp(6), dp(10), dp(6));
-        rot.setOnClickListener(v -> {
-            int cur = getResources().getConfiguration().orientation;
-            if (cur == android.content.res.Configuration.ORIENTATION_LANDSCAPE)
-                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            else
-                setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-        });
-        android.widget.TextView cls = new android.widget.TextView(this);
-        cls.setText(" ✕ Salir ");
-        cls.setTextColor(0xFFFF6B6B);
-        cls.setBackgroundColor(0x99000000);
-        cls.setPadding(dp(10), dp(6), dp(10), dp(6));
-        cls.setOnClickListener(v -> fullScreenDialog.dismiss());
-        bar.addView(rot);
-        android.view.View sp = new android.view.View(this);
-        bar.addView(sp, new android.widget.LinearLayout.LayoutParams(dp(10), 1));
-        bar.addView(cls);
-        root.addView(bar, new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.TOP | android.view.Gravity.END));
-
-        fullScreenDialog.setContentView(root);
-        fullScreenDialog.setOnDismissListener(d -> setRequestedOrientation(prevOrientation));
-        fullScreenDialog.show();
-    }
-
-    public void showInMediaPanel(String path) {
-        runOnUiThread(() -> {
-            if (mediaPanel == null) return;
-            closeMediaPanel();
-            currentMediaPath = path;
-            isStream = path.startsWith("http://") || path.startsWith("https://");
-            java.io.File f = new java.io.File(path);
-            if (!isStream && !f.exists()) return;
-
-            int[] th = getPanelTheme();
-            android.graphics.drawable.GradientDrawable mpBg = new android.graphics.drawable.GradientDrawable();
-            mpBg.setColor(th[0]);
-            mpBg.setCornerRadius(dp(14));
-            mediaPanel.setBackground(mpBg);
-
-            // Header
-            android.widget.LinearLayout header = new android.widget.LinearLayout(this);
-            header.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            mediaTitle = new android.widget.TextView(this);
-            mediaTitle.setText(isStream ? (playlistIdx >= 0 && playlistIdx < playlist.size() ? playlist.get(playlistIdx)[0] : path) : f.getName());
-            mediaTitle.setTextColor(th[2]);
-            mediaTitle.setTextSize(13);
-            mediaTitle.setSingleLine(true);
-            header.addView(mediaTitle, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
-
-            android.widget.TextView listBtn = new android.widget.TextView(this);
-            listBtn.setText(" 📋 ");
-            listBtn.setTextSize(15);
-            listBtn.setOnClickListener(v -> showPlaylistDialog());
-            header.addView(listBtn);
-
-            android.widget.TextView themeBtn = new android.widget.TextView(this);
-            themeBtn.setText(" 🎨 ");
-            themeBtn.setTextSize(15);
-            themeBtn.setOnClickListener(v -> {
-                currentThemeIdx = (currentThemeIdx + 1) % 4;
-                showInMediaPanel(currentMediaPath);
-            });
-            header.addView(themeBtn);
-
-            android.widget.TextView fullBtn = new android.widget.TextView(this);
-            fullBtn.setText(" ⛶ ");
-            fullBtn.setTextColor(th[1]);
-            fullBtn.setTextSize(16);
-            fullBtn.setOnClickListener(v -> openFullScreen());
-            header.addView(fullBtn);
-
-            android.widget.TextView closeBtn = new android.widget.TextView(this);
-            closeBtn.setText(" ✕ ");
-            closeBtn.setTextColor(0xFFFF6B6B);
-            closeBtn.setTextSize(16);
-            closeBtn.setOnClickListener(v -> closeMediaPanel());
-            header.addView(closeBtn);
-            mediaPanel.addView(header);
-
-            String lower = path.toLowerCase();
-            try {
-                boolean isAudio = lower.endsWith(".mp3") || lower.endsWith(".wav") || lower.endsWith(".m4a") || lower.endsWith(".ogg") || (isStream && !lower.contains(".m3u8") && !lower.endsWith(".mp4"));
-                boolean isVideo = lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm") || lower.contains(".m3u8");
-
-                if (isAudio) {
-                    mediaPlayer = new android.media.MediaPlayer();
-                    mediaPlayer.setDataSource(path);
-                    mediaPlayer.prepareAsync();
-                } else if (isVideo) {
-                    activeVideoView = new android.widget.VideoView(this);
-                    if (isStream) activeVideoView.setVideoURI(android.net.Uri.parse(path));
-                    else activeVideoView.setVideoPath(path);
-                    mediaPanel.addView(activeVideoView, new android.widget.LinearLayout.LayoutParams(-1, dp(180)));
-                } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) {
-                    android.widget.ImageView iv = new android.widget.ImageView(this);
-                    iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()));
-                    iv.setAdjustViewBounds(true);
-                    iv.setMaxHeight(dp(200));
-                    mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
-                } else if (lower.endsWith(".pdf")) {
-                    android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-                    android.graphics.pdf.PdfRenderer renderer = new android.graphics.pdf.PdfRenderer(pfd);
-                    if (renderer.getPageCount() > 0) {
-                        android.graphics.pdf.PdfRenderer.Page p = renderer.openPage(0);
-                        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(p.getWidth(), p.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-                        p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-                        p.close();
-                        android.widget.ImageView iv = new android.widget.ImageView(this);
-                        iv.setImageBitmap(bmp);
-                        iv.setAdjustViewBounds(true);
-                        iv.setMaxHeight(dp(220));
-                        mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
-                    }
-                    renderer.close();
-                    pfd.close();
-                } else {
-                    byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
-                    String txt = new String(data, java.nio.charset.StandardCharsets.UTF_8);
-                    if (txt.length() > 3000) txt = txt.substring(0, 3000) + "\n...";
-                    ScrollView sv = new ScrollView(this);
-                    android.widget.TextView tv = new android.widget.TextView(this);
-                    tv.setText(txt);
-                    tv.setTextColor(th[3]);
-                    tv.setTextSize(11);
-                    tv.setTypeface(android.graphics.Typeface.MONOSPACE);
-                    sv.addView(tv);
-                    mediaPanel.addView(sv, new android.widget.LinearLayout.LayoutParams(-1, dp(160)));
-                }
-
-                if (isAudio || isVideo) {
-                    mediaSeek = new android.widget.SeekBar(this);
-                    mediaSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                        @Override public void onProgressChanged(android.widget.SeekBar sb, int p, boolean fromUser) {
-                            if (!fromUser) return;
-                            try {
-                                if (mediaPlayer != null) mediaPlayer.seekTo(p);
-                                else if (activeVideoView != null) activeVideoView.seekTo(p);
-                            } catch (Exception ignored) {}
-                        }
-                        @Override public void onStartTrackingTouch(android.widget.SeekBar sb) {}
-                        @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {}
-                    });
-                    mediaPanel.addView(mediaSeek, new android.widget.LinearLayout.LayoutParams(-1, -2));
-
-                    mediaTime = new android.widget.TextView(this);
-                    mediaTime.setText("0:00 / 0:00");
-                    mediaTime.setTextColor(th[3]);
-                    mediaTime.setTextSize(10);
-                    mediaTime.setGravity(android.view.Gravity.END);
-                    mediaPanel.addView(mediaTime);
-
-                    android.widget.LinearLayout ctrls = new android.widget.LinearLayout(this);
-                    ctrls.setPadding(0, dp(4), 0, 0);
-                    ctrls.addView(makeCtrlBtn("⏮", th[4], th[2], () -> {
-                        if (!playlist.isEmpty()) { playlistIdx = (playlistIdx - 1 + playlist.size()) % playlist.size(); showInMediaPanel(playlist.get(playlistIdx)[1]); }
-                    }));
-                    ctrls.addView(makeCtrlBtn("⏪", th[4], th[2], () -> {
-                        try {
-                            if (mediaPlayer != null) mediaPlayer.seekTo(Math.max(0, mediaPlayer.getCurrentPosition() - 10000));
-                            else if (activeVideoView != null) activeVideoView.seekTo(Math.max(0, activeVideoView.getCurrentPosition() - 10000));
-                        } catch (Exception ignored) {}
-                    }));
-                    btnPlayPause = makeCtrlBtn("▶", th[1], 0xFFFFFFFF, () -> {
-                        try {
-                            if (mediaPlayer != null) {
-                                if (mediaPlayer.isPlaying()) { mediaPlayer.pause(); btnPlayPause.setText("▶"); }
-                                else { mediaPlayer.start(); btnPlayPause.setText("⏸"); startSeekUpdater(); }
-                            } else if (activeVideoView != null) {
-                                if (activeVideoView.isPlaying()) { activeVideoView.pause(); btnPlayPause.setText("▶"); }
-                                else { activeVideoView.start(); btnPlayPause.setText("⏸"); startSeekUpdater(); }
-                            }
-                        } catch (Exception ignored) {}
-                    });
-                    ctrls.addView(btnPlayPause);
-                    ctrls.addView(makeCtrlBtn("⏹", th[4], th[2], () -> {
-                        try {
-                            if (mediaPlayer != null) { mediaPlayer.pause(); mediaPlayer.seekTo(0); }
-                            else if (activeVideoView != null) { activeVideoView.pause(); activeVideoView.seekTo(0); }
-                            btnPlayPause.setText("▶");
-                            stopSeekUpdater();
-                        } catch (Exception ignored) {}
-                    }));
-                    ctrls.addView(makeCtrlBtn("⏩", th[4], th[2], () -> {
-                        try {
-                            if (mediaPlayer != null) mediaPlayer.seekTo(mediaPlayer.getCurrentPosition() + 10000);
-                            else if (activeVideoView != null) activeVideoView.seekTo(activeVideoView.getCurrentPosition() + 10000);
-                        } catch (Exception ignored) {}
-                    }));
-                    ctrls.addView(makeCtrlBtn("⏭", th[4], th[2], () -> {
-                        if (!playlist.isEmpty()) { playlistIdx = (playlistIdx + 1) % playlist.size(); showInMediaPanel(playlist.get(playlistIdx)[1]); }
-                    }));
-                    mediaPanel.addView(ctrls);
-                }
-            } catch (Exception e) {
-                android.widget.TextView err = new android.widget.TextView(this);
-                err.setText("Error: " + e.getMessage());
-                err.setTextColor(0xFFFF8888);
-                mediaPanel.addView(err);
-            }
-            mediaPanel.setVisibility(android.view.View.VISIBLE);
-        });
-    }
-
 
     private int parseColorSafe(String hex, int fallback) {
         try { return android.graphics.Color.parseColor(hex); } catch (Exception e) { return fallback; }
