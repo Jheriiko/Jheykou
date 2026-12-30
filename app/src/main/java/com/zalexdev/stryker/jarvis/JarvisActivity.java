@@ -58,6 +58,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private LinearLayout chat;
     private EditText input;
     private ScrollView scroll;
+    private android.widget.LinearLayout mediaPanel;
+    private android.media.MediaPlayer mediaPlayer;
+    static JarvisActivity activeInstance;
     private TextView status;
     private TextView stopChip;
     private ImageView action;
@@ -88,7 +91,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setTitle("Jarvis"); final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-crash.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} if (old != null) old.uncaughtException(t, e); });
+        setTitle("Sensei del Código"); final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-crash.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} if (old != null) old.uncaughtException(t, e); });
         tools = new Tools(this, this);
 
         buildUi();
@@ -144,6 +147,18 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         status.setGravity(Gravity.CENTER);
         core.addView(status);
         page.addView(core);
+        mediaPanel = new android.widget.LinearLayout(this);
+        mediaPanel.setOrientation(android.widget.LinearLayout.VERTICAL);
+        mediaPanel.setVisibility(android.view.View.GONE);
+        mediaPanel.setPadding(dp(10), dp(8), dp(10), dp(8));
+        android.graphics.drawable.GradientDrawable mpBg = new android.graphics.drawable.GradientDrawable();
+        mpBg.setColor(0xFF1A2230);
+        mpBg.setCornerRadius(dp(14));
+        mediaPanel.setBackground(mpBg);
+        android.widget.LinearLayout.LayoutParams mpLp = new android.widget.LinearLayout.LayoutParams(-1, -2);
+        mpLp.setMargins(0, dp(6), 0, dp(6));
+        page.addView(mediaPanel, mpLp);
+        activeInstance = this;
 
         FrameLayout content = new FrameLayout(this);
         chat = column();
@@ -347,7 +362,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         LinearLayout list = column();
         toggle(list, "Voz al responder", "voice");
         toggle(list, "Animaciones", "animate");
-        item(list, "Cuenta de Cloudflare y modelo", "Editar", v -> settings());
+        item(list, "Proveedor (URL/Cloudflare) y modelo", "Editar", v -> settings());
         item(list, "Permisos del teléfono", "Abrir",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         item(list, "Conversación actual", "Borrar", v -> {
@@ -569,7 +584,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             return;
         }
         final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
-        final String system = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
+        final String system = "Eres Sensei del Código, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
                 + "en su teléfono Android. Tu trabajo es cumplir lo que te pida hasta terminarlo, sin pedir permiso "
                 + "ni pedirle que haga pasos que tú puedes hacer. Habla en español, breve y natural.\n"
                 + "Reglas:\n"
@@ -837,4 +852,108 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         worker.shutdown();
         super.onDestroy();
     }
+
+    private void closeMediaPanel() {
+        try {
+            if (mediaPlayer != null) {
+                mediaPlayer.stop();
+                mediaPlayer.release();
+                mediaPlayer = null;
+            }
+        } catch (Exception ignored) {}
+        if (mediaPanel != null) {
+            mediaPanel.removeAllViews();
+            mediaPanel.setVisibility(android.view.View.GONE);
+        }
+    }
+
+    public void showInMediaPanel(String path) {
+        runOnUiThread(() -> {
+            if (mediaPanel == null) return;
+            closeMediaPanel();
+            java.io.File f = new java.io.File(path);
+            if (!f.exists()) return;
+
+            android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+            header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            android.widget.TextView title = new android.widget.TextView(this);
+            title.setText(f.getName());
+            title.setTextColor(0xFFFFFFFF);
+            title.setTextSize(13);
+            title.setSingleLine(true);
+            header.addView(title, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+            android.widget.TextView closeBtn = new android.widget.TextView(this);
+            closeBtn.setText(" ✕ ");
+            closeBtn.setTextColor(0xFFFF6B6B);
+            closeBtn.setTextSize(16);
+            closeBtn.setOnClickListener(v -> closeMediaPanel());
+            header.addView(closeBtn);
+            mediaPanel.addView(header);
+
+            String lower = f.getName().toLowerCase();
+            try {
+                if (lower.endsWith(".mp3") || lower.endsWith(".wav") || lower.endsWith(".m4a") || lower.endsWith(".ogg")) {
+                    mediaPlayer = new android.media.MediaPlayer();
+                    mediaPlayer.setDataSource(f.getAbsolutePath());
+                    mediaPlayer.prepare();
+                    mediaPlayer.start();
+                    android.widget.Button playBtn = new android.widget.Button(this);
+                    playBtn.setText("⏸ Pausar");
+                    playBtn.setOnClickListener(v -> {
+                        if (mediaPlayer == null) return;
+                        if (mediaPlayer.isPlaying()) { mediaPlayer.pause(); playBtn.setText("▶ Reproducir"); }
+                        else { mediaPlayer.start(); playBtn.setText("⏸ Pausar"); }
+                    });
+                    mediaPanel.addView(playBtn);
+                } else if (lower.endsWith(".mp4") || lower.endsWith(".mkv") || lower.endsWith(".webm")) {
+                    android.widget.VideoView vv = new android.widget.VideoView(this);
+                    vv.setVideoPath(f.getAbsolutePath());
+                    vv.setMediaController(new android.widget.MediaController(this));
+                    mediaPanel.addView(vv, new android.widget.LinearLayout.LayoutParams(-1, dp(190)));
+                    vv.start();
+                } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) {
+                    android.widget.ImageView iv = new android.widget.ImageView(this);
+                    iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath()));
+                    iv.setAdjustViewBounds(true);
+                    iv.setMaxHeight(dp(200));
+                    mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
+                } else if (lower.endsWith(".pdf")) {
+                    android.os.ParcelFileDescriptor pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                    android.graphics.pdf.PdfRenderer renderer = new android.graphics.pdf.PdfRenderer(pfd);
+                    if (renderer.getPageCount() > 0) {
+                        android.graphics.pdf.PdfRenderer.Page p = renderer.openPage(0);
+                        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(p.getWidth(), p.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+                        p.render(bmp, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                        p.close();
+                        android.widget.ImageView iv = new android.widget.ImageView(this);
+                        iv.setImageBitmap(bmp);
+                        iv.setAdjustViewBounds(true);
+                        iv.setMaxHeight(dp(220));
+                        mediaPanel.addView(iv, new android.widget.LinearLayout.LayoutParams(-1, -2));
+                    }
+                    renderer.close();
+                    pfd.close();
+                } else {
+                    byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
+                    String txt = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+                    if (txt.length() > 3000) txt = txt.substring(0, 3000) + "\n...";
+                    ScrollView sv = new ScrollView(this);
+                    android.widget.TextView tv = new android.widget.TextView(this);
+                    tv.setText(txt);
+                    tv.setTextColor(0xFFD6E2F0);
+                    tv.setTextSize(11);
+                    tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+                    sv.addView(tv);
+                    mediaPanel.addView(sv, new android.widget.LinearLayout.LayoutParams(-1, dp(160)));
+                }
+            } catch (Exception e) {
+                android.widget.TextView err = new android.widget.TextView(this);
+                err.setText("Error: " + e.getMessage());
+                err.setTextColor(0xFFFF8888);
+                mediaPanel.addView(err);
+            }
+            mediaPanel.setVisibility(android.view.View.VISIBLE);
+        });
+    }
+
 }

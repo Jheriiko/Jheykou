@@ -96,7 +96,8 @@ final class Tools {
                 .put(tool("tap", "Toca en la app de atrás el elemento con ese texto", "text"))
                 .put(tool("press", "Botón del sistema. button: back o home", "button"))
                 .put(tool("lock_screen", "Bloquea la pantalla"))
-                .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"));
+                .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
+            .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat", "path"));
     }
 
     /**
@@ -194,7 +195,14 @@ final class Tools {
                     JarvisAccessibility.instance.press("home".equals(a.getString("button")));
                     return "Hecho.";
                 case "lock_screen": return lock();
-                case "remember": {
+                case "open_in_panel": {
+                String p = args.optString("path", "").trim();
+                if (p.isEmpty()) return "Falta la ruta del archivo.";
+                if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
+                JarvisActivity.activeInstance.showInMediaPanel(p);
+                return "Abierto en el panel multimedia: " + p;
+            }
+            case "remember": {
                     String fact = a.getString("fact");
                 if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
                     // Guardar en SharedPreferences como cadena (compatibilidad)

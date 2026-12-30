@@ -150,7 +150,7 @@ final class Agent {
     }
 
     private JSONObject post(Host host, String account, String token, JSONObject body) throws Exception {
-        URL url = new URL("https://api.cloudflare.com/client/v4/accounts/" + account + "/ai/v1/chat/completions");
+        URL url = new URL(account.trim().startsWith("http") ? account.trim() : "https://api.cloudflare.com/client/v4/accounts/" + account.trim() + "/ai/v1/chat/completions");
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         current = c;
         try {
