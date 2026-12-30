@@ -92,7 +92,10 @@ final class Tools {
                 .put(tool("send_sms", "Envía un SMS", "number", "text"))
                 .put(tool("read_sms", "Lee los últimos SMS recibidos"))
                 .put(tool("read_notifications", "Lee las notificaciones activas"))
-                .put(tool("read_screen", "Lee el texto de la app que está detrás de Jarvis"))
+                .put(tool("read_screen", "Mapa de la pantalla de la app de atrás, con un ID por elemento. Úsalo antes de tap_id o type_text y de nuevo tras cada cambio"))
+                .put(tool("tap_id", "Toca el elemento con ese ID del último read_screen", "id"))
+                .put(tool("type_text", "Escribe en el campo editable con ese ID del último read_screen", "id", "text"))
+                .put(tool("scroll", "Desplaza la pantalla. direction: up o down", "direction"))
                 .put(tool("tap", "Toca en la app de atrás el elemento con ese texto", "text"))
                 .put(tool("press", "Botón del sistema. button: back o home", "button"))
                 .put(tool("lock_screen", "Bloquea la pantalla"))
@@ -187,12 +190,32 @@ final class Tools {
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
                     if (!share("el texto de la pantalla de atrás")) return DENIED;
                     ui.leaveScreen();
-                    return hideCodes(JarvisAccessibility.instance.readScreen());
+                    return JarvisAccessibility.instance.readScreen();
                 case "tap":
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
                     if (!ui.approve("¿Tocar «" + a.getString("text") + "» en la app de atrás?")) return DENIED;
                     ui.leaveScreen();
                     return JarvisAccessibility.instance.tap(a.getString("text"));
+                case "tap_id": {
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    int id = a.getInt("id");
+                    if (!ui.approve("¿Tocar " + JarvisAccessibility.instance.describe(id) + "?")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.tap(id);
+                }
+                case "type_text": {
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    int id = a.getInt("id");
+                    String text = a.getString("text");
+                    String shown = JarvisAccessibility.instance.isPassword(id) ? "••••" : text;
+                    if (!ui.approve("¿Escribir «" + shown + "» en " + JarvisAccessibility.instance.describe(id) + "?")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.typeText(id, text);
+                }
+                case "scroll":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.scroll(a.getString("direction"));
                 case "press":
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
                     ui.leaveScreen();

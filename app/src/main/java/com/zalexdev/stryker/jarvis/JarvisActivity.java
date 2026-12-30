@@ -727,6 +727,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             case "read_notifications": return "Leer notificaciones";
             case "read_screen": return "Leer pantalla";
             case "tap": return "Tocar";
+            case "tap_id": return "Tocar";
+            case "type_text": return "Escribir";
+            case "scroll": return "Desplazar";
             case "press": return "Botón del sistema";
             case "lock_screen": return "Bloquear pantalla";
             case "remember": return "Recordar";
