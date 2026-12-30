@@ -194,13 +194,10 @@ final class Tools {
                 case "lock_screen": return lock();
                 case "remember": {
                     String fact = a.getString("fact");
-                    if (!ui.approve("¿Guardar en la memoria de Jarvis?
-
-" + fact)) return DENIED;
+                if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
                     // Guardar en SharedPreferences como cadena (compatibilidad)
                     activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
-                            .putString("memory", memory(activity) + "- " + fact + "
-").apply();
+                        .putString("memory", memory(activity) + "- " + fact + "\n").apply();
                     // También guardar en JSON para recall
                     org.json.JSONObject obj = memoryObj(activity);
                     obj.put(String.valueOf(System.currentTimeMillis()), fact);
