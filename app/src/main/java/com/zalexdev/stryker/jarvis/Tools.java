@@ -1,5 +1,7 @@
 package com.zalexdev.stryker.jarvis;
 
+import android.util.Log;
+
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -106,7 +108,7 @@ final class Tools {
         try {
             return new org.json.JSONObject(json);
         } catch (org.json.JSONException e) {
-            Log.e(TAG, "Error parsing memory JSON", e);
+            Log.e("Tools", "Error parsing memory JSON", e);
             return new org.json.JSONObject();
         }
     }
@@ -126,7 +128,7 @@ final class Tools {
         while (keys.hasNext()) {
             String k = keys.next();
             sb.append("- ").append(k).append(": ").append(obj.optString(k, ""));
-            if (keys.hasNext()) sb.append(n);
+            if (keys.hasNext()) sb.append("\n");
         }
         return sb.toString();
     }
