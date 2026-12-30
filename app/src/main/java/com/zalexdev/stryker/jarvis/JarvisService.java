@@ -18,7 +18,7 @@ public class JarvisService extends Service {
 
     private PowerManager.WakeLock lock;
 
-    static void update(Context c, String text) {
+    static void update(Context c, String text) { if (true) return;
         Intent i = new Intent(c, JarvisService.class).putExtra("text", text);
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
@@ -28,7 +28,7 @@ public class JarvisService extends Service {
         }
     }
 
-    static void stop(Context c) {
+    static void stop(Context c) { if (true) return;
         // Pasa por onStartCommand para no parar el servicio antes de que llame a startForeground.
         try {
             c.startService(new Intent(c, JarvisService.class).putExtra("stop", true));

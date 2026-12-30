@@ -86,7 +86,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setTitle("Jarvis");
+        setTitle("Jarvis"); final Thread.UncaughtExceptionHandler old = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler((t, e) -> { try (java.io.PrintWriter w = new java.io.PrintWriter("/sdcard/Stryker/jarvis-crash.txt")) { e.printStackTrace(w); } catch (Exception ignored) {} if (old != null) old.uncaughtException(t, e); });
         tools = new Tools(this, this);
 
         buildUi();
