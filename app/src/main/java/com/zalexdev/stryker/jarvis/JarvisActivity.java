@@ -682,7 +682,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     /** Espera a que el usuario apruebe. Se llama desde el hilo del agente. */
     @Override
     public boolean approve(String question) {
-        if (!cancelled) { state(\"Auto-permitido: \" + question); return true; }
+        if (!cancelled) { state("Auto-permitido: " + question); return true; }
         return false;
         final CountDownLatch latch = new CountDownLatch(1);
         final AtomicBoolean yes = new AtomicBoolean();
