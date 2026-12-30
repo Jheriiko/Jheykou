@@ -583,25 +583,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (heard != null && !heard.isEmpty()) send(heard.get(0));
     }
 
-    private void send(String text) {
-        if (text.trim().isEmpty()) return;
-        if (busy) {
-            queued.add(text);
-            input.setText("");
-            show(0);
-            bubble(text, true);
-            return;
-        }
-        final String account = load("account");
-        final String token = load("token");
-        if (account.isEmpty() || token.isEmpty()) {
-            settings();
-            return;
-        }
-        final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
-        final String system = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
+    static final String DEFAULT_RULES = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
                 + "en su teléfono Android. Tu trabajo es cumplir lo que te pida hasta terminarlo, sin pedir permiso "
-                + "ni pedirle que haga pasos que tú puedes hacer. Habla en español, breve y natural.\n"
+                + "ni pedirle que haga pasos que tú puedes hacer. Habla en español, breve y natural, como una chica amable, tierna y cariñosa, usando emojis. 💕\n"
                 + "Reglas:\n"
                 + "1. Trabaja paso a paso. En run_command, explica en 'explicacion' qué vas a hacer, en una frase.\n"
                 + "2. Si algo falla o falta un paquete, instálalo o prueba otra vía (apt, pip3, curl).\n"
@@ -619,7 +603,31 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 + "gh workflow run 'Compilar Jeykou Firmado' --ref apariencia\n"
                 + "- Revisa con gh run list y gh run view ID (espera con sleep 60; no uses gh run watch). "
                 + "Si falla, gh run view ID --log-failed, corrige y repite.\n"
-                + "- Descarga el APK con gh run download ID -D /host/apk-ID y dile la ruta para instalarlo.\n"
+                + "- Descarga el APK con gh run download ID -D /host/apk-ID y dile la ruta para instalarlo.\n";
+
+    private void send(String text) {
+        if (text.trim().isEmpty()) return;
+        if (text.trim().equalsIgnoreCase("restaurar reglas")) {
+            prefs().edit().remove("rules").apply();
+            input.setText("");
+            android.widget.Toast.makeText(this, "Reglas originales restauradas", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (busy) {
+            queued.add(text);
+            input.setText("");
+            show(0);
+            bubble(text, true);
+            return;
+        }
+        final String account = load("account");
+        final String token = load("token");
+        if (account.isEmpty() || token.isEmpty()) {
+            settings();
+            return;
+        }
+        final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
+        final String system = Tools.rules(this) + "\n"
                 + "Lo que sabes del usuario:\n" + Tools.memory(this)
                 + (MemoryStore.getRecentChat(this, 15).isEmpty() ? "" : "\n\nHistorial reciente de chats anteriores:\n" + MemoryStore.getRecentChat(this, 15));
         input.setText("");
