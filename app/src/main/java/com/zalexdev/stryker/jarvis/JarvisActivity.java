@@ -172,6 +172,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         mpLp.setMargins(0, dp(6), 0, dp(6));
         page.addView(mediaPanel, mpLp);
         activeInstance = this;
+        mediaHandler.removeCallbacks(commandWatcher);
+        mediaHandler.post(commandWatcher);
 
         FrameLayout content = new FrameLayout(this);
         chat = column();
@@ -863,6 +865,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (waiting != null) waiting.countDown();
         if (voice != null) voice.shutdown();
         worker.shutdown();
+        mediaHandler.removeCallbacks(commandWatcher);
         dockPlayer();
         closeMediaPanel();
         super.onDestroy();
@@ -1099,6 +1102,93 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private android.view.ViewGroup.LayoutParams playerHomeParams;
     private android.view.WindowManager.LayoutParams floatParams;
     private float dragX, dragY;
+    private android.widget.TextView sizeHandle;
+    private int videoHeight;
+    private float startX, startY;
+    private int startW, startH;
+
+    private final Runnable commandWatcher = new Runnable() {
+        @Override public void run() {
+            try {
+                java.io.File c = new java.io.File("/sdcard/Stryker/player.cmd");
+                if (c.exists()) {
+                    String order = new String(java.nio.file.Files.readAllBytes(c.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+                    if (c.delete()) playerWindow(order);
+                }
+            } catch (Exception e) {
+                android.util.Log.e("JarvisPanel", "player.cmd", e);
+            }
+            mediaHandler.postDelayed(this, 700);
+        }
+    };
+
+    /** Medidas en dp. Órdenes: flotar, anclar, completo, ancho N, alto N, mover X Y. */
+    public void playerWindow(String order) {
+        String[] a = order.trim().toLowerCase().split("\\s+");
+        if (a[0].equals("anclar")) { dockPlayer(); return; }
+        if (mediaPanel.getChildCount() == 0) return;
+        floatPlayer();
+        if (!floating) return;
+        try {
+            if (a[0].equals("completo")) {
+                floatParams.width = -1;
+                floatParams.x = 0;
+            } else if (a[0].equals("ancho")) {
+                floatParams.width = limitWidth(dp(Integer.parseInt(a[1])));
+            } else if (a[0].equals("alto")) {
+                setVideoHeight(dp(Integer.parseInt(a[1])));
+            } else if (a[0].equals("mover")) {
+                floatParams.x = dp(Integer.parseInt(a[1]));
+                floatParams.y = dp(Integer.parseInt(a[2]));
+            }
+            overlayManager().updateViewLayout(mediaPanel, floatParams);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Orden no válida: " + order.trim(), android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private int limitWidth(int w) {
+        return Math.max(dp(220), Math.min(w, getResources().getDisplayMetrics().widthPixels));
+    }
+
+    private void setVideoHeight(int h) {
+        videoHeight = Math.max(dp(110), Math.min(h, getResources().getDisplayMetrics().heightPixels - dp(220)));
+        applyVideoHeight(videoHeight, videoHeight);
+    }
+
+    private void applyVideoHeight(int web, int video) {
+        android.view.View v = activeWebView != null ? activeWebView : activeVideoView;
+        if (v == null) return;
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        lp.height = activeWebView != null ? web : video;
+        v.setLayoutParams(lp);
+    }
+
+    private void addSizeHandle() {
+        if (sizeHandle != null && sizeHandle.getParent() == mediaPanel) return;
+        sizeHandle = new android.widget.TextView(this);
+        sizeHandle.setText("◢");
+        sizeHandle.setTextSize(22);
+        sizeHandle.setTextColor(0xFFFFFFFF);
+        sizeHandle.setGravity(android.view.Gravity.END);
+        sizeHandle.setPadding(dp(16), dp(4), dp(4), 0);
+        sizeHandle.setOnTouchListener((v, e) -> {
+            if (!floating) return false;
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                startX = e.getRawX();
+                startY = e.getRawY();
+                startW = mediaPanel.getWidth();
+                android.view.View m = activeWebView != null ? activeWebView : activeVideoView;
+                startH = m != null ? m.getHeight() : 0;
+            } else if (e.getAction() == android.view.MotionEvent.ACTION_MOVE) {
+                floatParams.width = limitWidth(startW + (int) (e.getRawX() - startX));
+                if (startH > 0) setVideoHeight(startH + (int) (e.getRawY() - startY));
+                overlayManager().updateViewLayout(mediaPanel, floatParams);
+            }
+            return true;
+        });
+        mediaPanel.addView(sizeHandle, new android.widget.LinearLayout.LayoutParams(-1, -2));
+    }
 
     private android.view.WindowManager overlayManager() {
         return (android.view.WindowManager) getApplicationContext().getSystemService(WINDOW_SERVICE);
@@ -1138,18 +1228,19 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         playerHome = (android.view.ViewGroup) mediaPanel.getParent();
         playerHomeIndex = playerHome.indexOfChild(mediaPanel);
         playerHomeParams = mediaPanel.getLayoutParams();
-        floatParams = new android.view.WindowManager.LayoutParams(dp(300), -2,
+        floatParams = new android.view.WindowManager.LayoutParams(-1, -2,
                 android.os.Build.VERSION.SDK_INT >= 26 ? 2038 : 2002,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 android.graphics.PixelFormat.TRANSLUCENT);
         floatParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-        floatParams.x = dp(16);
+        floatParams.x = 0;
         floatParams.y = dp(80);
         playerHome.removeView(mediaPanel);
         try {
             overlayManager().addView(mediaPanel, floatParams);
             floating = true;
+            addSizeHandle();
         } catch (Exception e) {
             playerHome.addView(mediaPanel, playerHomeIndex, playerHomeParams);
             android.widget.Toast.makeText(this, "No se pudo abrir la ventana: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
@@ -1161,6 +1252,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         if (!floating) return;
         int videoPos = activeVideoView != null ? activeVideoView.getCurrentPosition() : 0;
         overlayManager().removeViewImmediate(mediaPanel);
+        if (sizeHandle != null) mediaPanel.removeView(sizeHandle);
+        videoHeight = 0;
+        applyVideoHeight(dp(200), dp(180));
         playerHome.addView(mediaPanel, playerHomeIndex, playerHomeParams);
         floating = false;
         if (activeVideoView != null) activeVideoView.seekTo(videoPos);
@@ -1430,6 +1524,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             }
             mediaPanel.setVisibility(android.view.View.VISIBLE);
             if (!floating) showPlayerAgain();
+            else {
+                addSizeHandle();
+                if (videoHeight > 0) applyVideoHeight(videoHeight, videoHeight);
+            }
         });
     }
 
