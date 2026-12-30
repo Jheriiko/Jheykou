@@ -213,7 +213,6 @@ final class Tools {
                     org.json.JSONObject full = memoryObj(activity);
                     return full.toString(2);
                 }
-                }
                 default: return "Herramienta desconocida.";
             }
         } catch (SecurityException e) {
