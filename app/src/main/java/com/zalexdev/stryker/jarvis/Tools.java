@@ -97,8 +97,38 @@ final class Tools {
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"));
     }
 
+    /**
+     * Acceso a la memoria persistente de Jarvis.
+     * Se almacena como JSON en SharedPreferences bajo la clave "memory".
+     */
+    static org.json.JSONObject memoryObj(Context c) {
+        String json = c.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("memory", "{}");
+        try {
+            return new org.json.JSONObject(json);
+        } catch (org.json.JSONException e) {
+            Log.e(TAG, "Error parsing memory JSON", e);
+            return new org.json.JSONObject();
+        }
+    }
+
+    static void saveMemoryObj(Context c, org.json.JSONObject obj) {
+        c.getSharedPreferences("jarvis", Context.MODE_PRIVATE)
+                .edit()
+                .putString("memory", obj.toString())
+                .apply();
+    }
+
+    /** Compatibilidad con la UI anterior que mostraba la memoria como texto plano */
     static String memory(Context c) {
-        return c.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getString("memory", "");
+        org.json.JSONObject obj = memoryObj(c);
+        StringBuilder sb = new StringBuilder();
+        java.util.Iterator<String> keys = obj.keys();
+        while (keys.hasNext()) {
+            String k = keys.next();
+            sb.append("- ").append(k).append(": ").append(obj.optString(k, ""));
+            if (keys.hasNext()) sb.append(n);
+        }
+        return sb.toString();
     }
 
     /** Oculta números de 4 a 8 cifras (códigos de verificación) antes de enviar texto a la nube. */
@@ -164,10 +194,28 @@ final class Tools {
                 case "lock_screen": return lock();
                 case "remember": {
                     String fact = a.getString("fact");
-                    if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
+                    if (!ui.approve("¿Guardar en la memoria de Jarvis?
+
+" + fact)) return DENIED;
+                    // Guardar en SharedPreferences como cadena (compatibilidad)
                     activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
-                            .putString("memory", memory(activity) + "- " + fact + "\n").apply();
+                            .putString("memory", memory(activity) + "- " + fact + "
+").apply();
+                    // También guardar en JSON para recall
+                    org.json.JSONObject obj = memoryObj(activity);
+                    obj.put(String.valueOf(System.currentTimeMillis()), fact);
+                    saveMemoryObj(activity, obj);
                     return "Guardado.";
+                }
+                case "recall": {
+                    if (a.has("key")) {
+                        String key = a.getString("key");
+                        org.json.JSONObject obj = memoryObj(activity);
+                        return obj.optString(key, "Clave no encontrada.");
+                    }
+                    org.json.JSONObject full = memoryObj(activity);
+                    return full.toString(2);
+                }
                 }
                 default: return "Herramienta desconocida.";
             }
