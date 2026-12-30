@@ -184,6 +184,46 @@ public class Dashboard extends Fragment {
 
         showFirstScanTip(view.findViewById(R.id.dash_hero));
         applyLook(view);
+        showHomePage(view);
+    }
+
+    private android.webkit.WebView homePage;
+
+    /** Si existe ui/index.html, sustituye todo lo que hay bajo la tarjeta de Linux. */
+    private void showHomePage(View view) {
+        homePage = null;
+        java.io.File page = new java.io.File(lookDir(), "index.html");
+        View card = view.findViewById(R.id.vm_card);
+        if (!page.canRead() || card == null) return;
+        ViewGroup column = (ViewGroup) card.getParent();
+        for (int i = column.indexOfChild(card) + 1; i < column.getChildCount(); i++) {
+            column.getChildAt(i).setVisibility(View.GONE);
+        }
+        homePage = new android.webkit.WebView(context);
+        homePage.getSettings().setJavaScriptEnabled(true);
+        homePage.getSettings().setAllowFileAccess(true);
+        homePage.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        homePage.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface
+            public void openTool(String id) {
+                if (activity != null) activity.runOnUiThread(() -> openFromPage(id));
+            }
+        }, "StrykerBridge");
+        column.addView(homePage, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        homePage.loadUrl(android.net.Uri.fromFile(page).toString());
+    }
+
+    private void openFromPage(String id) {
+        if (!isAdded()) return;
+        if ("jarvis".equals(id)) {
+            startActivity(new Intent(context, com.zalexdev.stryker.jarvis.JarvisActivity.class));
+        } else if ("apps".equals(id)) {
+            showApps();
+        } else {
+            int item = getResources().getIdentifier(id + "_item", "id", context.getPackageName());
+            if (item != 0) receiver.changeFragment(item);
+        }
     }
 
 
@@ -822,6 +862,7 @@ public class Dashboard extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (homePage != null) homePage.reload();
         if (lookSignature != null && !lookSignature.equals(signature())) {
             getParentFragmentManager().beginTransaction().detach(this).commit();
             getParentFragmentManager().beginTransaction().attach(this).commit();
