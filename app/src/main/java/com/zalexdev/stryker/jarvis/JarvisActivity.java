@@ -1318,7 +1318,30 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 || p.endsWith(".html") || p.endsWith(".htm") || p.endsWith(".php");
     }
 
+    private static final String[] AD_HOSTS = {
+            "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+            "popads.net", "popcash.net", "propellerads.com", "propu.sh", "onclickads.net", "onclicka.com",
+            "adsterra.com", "highperformanceformat.com", "profitablecpmrate.com", "exoclick.com",
+            "juicyads.com", "trafficjunky.net", "clickadu.com", "hilltopads.net", "monetag.com",
+            "taboola.com", "outbrain.com", "mgid.com", "revcontent.com", "adnxs.com", "s.click.aliexpress.com"
+    };
+
+    private static boolean isAdHost(String host) {
+        if (host == null) return false;
+        for (String ad : AD_HOSTS) if (host.equals(ad) || host.endsWith("." + ad)) return true;
+        return false;
+    }
+
+    private static String site(String host) {
+        if (host == null) return "";
+        String[] p = host.toLowerCase().split("\\.");
+        int n = p.length >= 3 && p[p.length - 1].length() == 2 && p[p.length - 2].length() <= 3 ? 3 : 2;
+        return p.length <= n ? host.toLowerCase()
+                : String.join(".", java.util.Arrays.copyOfRange(p, p.length - n, p.length));
+    }
+
     private void showWebPage(String url) {
+        final String home = site(android.net.Uri.parse(url).getHost());
         activeWebView = new android.webkit.WebView(this);
         activeWebView.getSettings().setJavaScriptEnabled(true);
         activeWebView.getSettings().setDomStorageEnabled(true);
@@ -1327,8 +1350,21 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         activeWebView.setWebChromeClient(new android.webkit.WebChromeClient());
         activeWebView.setWebViewClient(new android.webkit.WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                String s = r.getUrl().getScheme();
-                return !("http".equals(s) || "https".equals(s));
+                String scheme = r.getUrl().getScheme();
+                if (!("http".equals(scheme) || "https".equals(scheme))) return true;
+                // El panel no sale del sitio que se pidió: así se frenan las redirecciones de anuncios
+                if (r.isForMainFrame() && !site(r.getUrl().getHost()).equals(home)) {
+                    android.widget.Toast.makeText(JarvisActivity.this, "Anuncio o enlace externo bloqueado", android.widget.Toast.LENGTH_SHORT).show();
+                    return true;
+                }
+                return false;
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
+                String host = r.getUrl().getHost();
+                if (isAdHost(host)) {
+                    return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                }
+                return null;
             }
         });
         // Para que el desplazamiento sea de la página y no del chat
