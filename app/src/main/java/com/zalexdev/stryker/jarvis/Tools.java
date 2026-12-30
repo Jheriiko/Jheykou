@@ -196,7 +196,7 @@ final class Tools {
                     return "Hecho.";
                 case "lock_screen": return lock();
                 case "open_in_panel": {
-                String p = args.optString("path", "").trim();
+                String p = a.optString("path", "").trim();
                 if (p.isEmpty()) return "Falta la ruta del archivo.";
                 if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
                 JarvisActivity.activeInstance.showInMediaPanel(p);
