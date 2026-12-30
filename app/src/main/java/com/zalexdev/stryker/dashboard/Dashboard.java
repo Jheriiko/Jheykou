@@ -511,11 +511,11 @@ public class Dashboard extends Fragment {
         float intensity, speed;
         int fg;
         if (state == GuestEngine.State.READY) {
-            light = auroraLight ? 0xFF34D399 : 0xFF0B8F63;
-            ground = auroraLight ? 0xFF047857 : 0xFF04120C;
+            light = auroraLight ? 0xFFFF5CC8 : 0xFFE0118F;
+            ground = auroraLight ? 0xFF8A0F5A : 0xFF12000A;
             intensity = auroraLight ? 0.26f : 0.45f;
             speed = 0.30f;
-            fg = 0xFFB8F2C9;
+            fg = 0xFFFFC2E6;
         } else {
             light = auroraLight ? 0xFFFBBF24 : 0xFFC47A1E;
             ground = auroraLight ? 0xFF8A5A0E : 0xFF150E02;
@@ -1027,7 +1027,7 @@ public class Dashboard extends Fragment {
         ilp.gravity = android.view.Gravity.CENTER;
         icon.setLayoutParams(ilp);
         icon.setImageResource(tool.icon);
-        icon.setColorFilter(color("boton") != null ? color("boton") : tool.tint);
+        icon.setColorFilter(color("boton") != null ? color("boton") : 0xFFFFFFFF);
         badge.addView(icon);
         cell.addView(badge);
 

@@ -2,7 +2,7 @@
 <resources>
     <color name="dialog_background_color">#2C2C2C</color>
     <color name="stryker_accent_contrast">#1565C0</color>
-    <color name="stryker_accent">#1E88E5</color>
+    <color name="stryker_accent">#E0118F</color>
     <color name="stryker_logo_accent">#FFFFFF</color>
     <color name="yellow">#F9A825</color>
     <color name="red">#C62828</color>
@@ -19,7 +19,7 @@
     <color name="intro_line_2">#5B9CFF</color>
     <color name="intro_line_3">#FFFFFF</color>
 
-    <color name="light_contrast">#121212</color>
+    <color name="light_contrast">#000000</color>
     <color name="night_contrast">#FFFFFF</color>
     <color name="night_contrast_2">#D9FFFFFF</color>
     <color name="light_lite_contrast">#303030</color>
@@ -75,8 +75,9 @@
     <color name="intro_surface">#D90A1524</color>
     <color name="intro_outline">#33A8CCEE</color>
 
-    <color name="dash_surface">#1B1B1F</color>
+    <color name="dash_surface">#14040E</color>
     <color name="dash_surface_high">#26262B</color>
 
     <color name="dash_secondary">#9E9E9E</color>
+    <color name="frame_red">#E53935</color>
 </resources>
