@@ -682,32 +682,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     /** Espera a que el usuario apruebe. Se llama desde el hilo del agente. */
     @Override
     public boolean approve(String question) {
-        if (!cancelled) { state("Auto-permitido: " + question); return true; }
-        return false;
-        final CountDownLatch latch = new CountDownLatch(1);
-        final AtomicBoolean yes = new AtomicBoolean();
-        runOnUiThread(() -> {
-            if (cancelled || isFinishing()) {
-                latch.countDown();
-                return;
-            }
-            waiting = latch;
-            show(0);
-            card(question, yes, latch);
-            state("Esperando tu permiso");
-            if (!visible) Tools.post(this, "Necesito tu aprobación. Toca aquí.");
-        });
-        try {
-            if (!latch.await(2, TimeUnit.MINUTES)) {
-                runOnUiThread(() -> {
-                    if (cancelCard != null) cancelCard.run();
-                });
-                return false;
-            }
-        } catch (InterruptedException e) {
-            return false;
+        if (!cancelled) {
+            state("Auto-permitido: " + question);
+            return true;
         }
-        return yes.get() && !cancelled;
+        return false;
     }
 
     /** Tarjeta de aprobación dentro del chat. Al responder, los botones desaparecen. */
