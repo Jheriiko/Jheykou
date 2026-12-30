@@ -98,7 +98,7 @@ final class Agent {
                             .put("tool_call_id", call.optString("id")).put("content", result));
                 }
             }
-            if (!host.cancelled()) host.say("Llegué al máximo de pasos. Dime si continúo.");
+            // Sin límite de pasos: termina cuando la IA responde o el usuario toca Detener.
         } catch (Exception e) {
             if (host.cancelled()) {
                 close("(Detenido por el usuario.)");
