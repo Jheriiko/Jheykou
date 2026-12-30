@@ -19,9 +19,10 @@ final class Agent {
         boolean cancelled();
         void say(String text);
         void step(String text);
+        /** Mensaje enviado por el usuario mientras Jarvis trabaja, o null. */
+        String pending();
     }
 
-    private static final int MAX_STEPS = 8;
     private static final int MAX_RESULT = 4000;
 
     private final JSONArray history = new JSONArray();
@@ -46,7 +47,11 @@ final class Agent {
                 history.remove(0);
             }
             history.put(new JSONObject().put("role", "user").put("content", text));
-            for (int step = 0; step < MAX_STEPS && !host.cancelled(); step++) {
+            while (!host.cancelled()) {
+                for (String more = host.pending(); more != null; more = host.pending()) {
+                    history.put(new JSONObject().put("role", "user").put("content", more));
+                }
+                shrink();
                 JSONArray messages = new JSONArray();
                 messages.put(new JSONObject().put("role", "system").put("content", system));
                 for (int i = 0; i < history.length(); i++) messages.put(history.get(i));
@@ -74,7 +79,10 @@ final class Agent {
                     }
                     history.put(stored);
                     host.say(content);
-                    return;
+                    String more = host.pending();
+                    if (more == null) return;
+                    history.put(new JSONObject().put("role", "user").put("content", more));
+                    continue;
                 }
                 history.put(stored.put("tool_calls", calls));
                 for (int i = 0; i < calls.length(); i++) {
@@ -93,12 +101,15 @@ final class Agent {
                             result = "Error: argumentos no válidos.";
                         }
                     }
-                    if (result.length() > MAX_RESULT) result = result.substring(0, MAX_RESULT) + "…";
+                    // Se conserva el principio y sobre todo el final, donde salen los errores.
+                    if (result.length() > MAX_RESULT) {
+                        result = result.substring(0, 1000) + "\n…\n" + result.substring(result.length() - 3000);
+                    }
                     history.put(new JSONObject().put("role", "tool")
                             .put("tool_call_id", call.optString("id")).put("content", result));
                 }
             }
-            // Sin límite de pasos: termina cuando la IA responde o el usuario toca Detener.
+            close("(Detenido por el usuario.)");
         } catch (Exception e) {
             if (host.cancelled()) {
                 close("(Detenido por el usuario.)");
@@ -115,6 +126,17 @@ final class Agent {
             }
             close("(Se interrumpió por un error.)");
             host.say("Error: " + message);
+        }
+    }
+
+    /** En tareas largas recorta los resultados viejos para no llenar la memoria del modelo. */
+    private void shrink() throws JSONException {
+        for (int i = 0; i < history.length() - 8; i++) {
+            JSONObject m = history.getJSONObject(i);
+            String content = m.optString("content", "");
+            if ("tool".equals(m.optString("role")) && content.length() > 300) {
+                m.put("content", content.substring(0, 300) + "…");
+            }
         }
     }
 

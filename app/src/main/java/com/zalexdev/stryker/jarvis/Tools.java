@@ -77,7 +77,7 @@ final class Tools {
                 .put(tool("open_screen", "Abre una pantalla de herramienta de la app. screen: " + SCREENS, "screen"))
                 .put(tool("device_status", "Hora, batería y modelo del teléfono"))
                 .put(tool("vm", "Máquina virtual Linux. action: status, start o stop", "action"))
-                .put(tool("run_command", "Ejecuta un comando en la máquina virtual Linux", "command"))
+                .put(tool("run_command", "Ejecuta un comando en la máquina virtual Linux. explicacion: frase corta en español de lo que vas a hacer", "command", "explicacion"))
                 .put(tool("set_color", "Cambia un color de la pantalla principal. target: fondo, tarjeta, boton o texto. color: #RRGGBB", "target", "color"))
                 .put(tool("torch", "Linterna. state: on u off", "state"))
                 .put(tool("vibrate", "Hace vibrar el teléfono"))
