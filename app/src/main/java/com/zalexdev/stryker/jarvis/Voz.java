@@ -129,19 +129,30 @@ final class Voz {
         player.start();
     }
 
+    private static boolean otherReady;
+
     private static void android(Activity a, TextToSpeech normal, String engine, String text) {
         if (engine.isEmpty()) {
             if (normal != null) normal.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
             return;
         }
-        if (other != null && engine.equals(otherName)) {
+        if (other != null && otherReady && engine.equals(otherName)) {
             other.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
             return;
         }
         if (other != null) other.shutdown();
+        otherReady = false;
         otherName = engine;
+        final int mine = turn;
         other = new TextToSpeech(a.getApplicationContext(), status -> {
-            if (status != TextToSpeech.SUCCESS || other == null) return;
+            if (mine != turn || other == null) return;
+            if (status != TextToSpeech.SUCCESS) {
+                other.shutdown();
+                other = null;
+                if (normal != null) normal.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
+                return;
+            }
+            otherReady = true;
             other.setLanguage(new Locale("es", "CO"));
             other.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
         }, engine);
