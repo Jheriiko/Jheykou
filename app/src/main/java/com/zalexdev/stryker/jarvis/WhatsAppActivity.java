@@ -79,6 +79,9 @@ public class WhatsAppActivity extends Activity {
         row("Máximo de respuestas al día", String.valueOf(p.getInt("max", 30)), v -> limit());
 
         section("Cómo responde");
+        row("Información del negocio", p.getString("business", "").isEmpty()
+                        ? "Falta: servicios, precios, horarios y zonas" : "Guardada",
+                v -> edit("Qué ofreces, precios, horarios, zonas", "business", "", true));
         row("Personalidad", "Patrón general para todos los chats",
                 v -> edit("Personalidad", "style", WhatsApp.DEFAULT_STYLE, true));
         row("Tu nombre en grupos", p.getString("name", ""), v -> edit("Tu nombre en grupos", "name", "", false));
