@@ -342,7 +342,9 @@ public class JarvisAccessibility extends AccessibilityService {
     void showButton(boolean on) {
         android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
         if (!on) {
-            if (button != null) wm.removeView(button);
+            if (button != null) {
+                try { wm.removeView(button); } catch (Exception ignored) {}
+            }
             button = null;
             return;
         }
@@ -357,25 +359,45 @@ public class JarvisAccessibility extends AccessibilityService {
         button = new android.widget.TextView(this);
         button.setGravity(android.view.Gravity.CENTER);
         final float[] down = new float[4];
+        final boolean[] moved = new boolean[1];
         button.setOnTouchListener((v, e) -> {
-            float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
-            boolean moved = Math.abs(dx) + Math.abs(dy) > size / 3f;
-            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                down[0] = e.getRawX(); down[1] = e.getRawY(); down[2] = at.x; down[3] = at.y;
-            } else if (e.getAction() == android.view.MotionEvent.ACTION_MOVE && moved) {
-                at.x = (int) (down[2] + dx); at.y = (int) (down[3] + dy);
-                wm.updateViewLayout(v, at);
-            } else if (e.getAction() == android.view.MotionEvent.ACTION_UP && !moved) {
-                JarvisActivity a = JarvisActivity.activeInstance;
-                if (working && a != null) a.stopFromButton();
-                else startActivity(new android.content.Intent(this, JarvisActivity.class)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        .putExtra("listen", true));
+            switch (e.getAction()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    down[0] = e.getRawX(); down[1] = e.getRawY(); down[2] = at.x; down[3] = at.y;
+                    moved[0] = false;
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
+                    // Una vez que se considera arrastre, se queda así aunque vuelva cerca del origen.
+                    if (!moved[0] && Math.abs(dx) + Math.abs(dy) > size / 3f) moved[0] = true;
+                    if (moved[0]) {
+                        at.x = (int) (down[2] + dx);
+                        at.y = (int) (down[3] + dy);
+                        try { wm.updateViewLayout(v, at); } catch (Exception ignored) {}
+                    }
+                    break;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                    if (!moved[0]) {
+                        JarvisActivity a = JarvisActivity.activeInstance;
+                        if (working && a != null) a.stopFromButton();
+                        else startActivity(new android.content.Intent(this, JarvisActivity.class)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                        | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                .putExtra("listen", true));
+                    }
+                    break;
+                default:
+                    break;
             }
             return true;
         });
         paint();
-        wm.addView(button, at);
+        try {
+            wm.addView(button, at);
+        } catch (Exception e) {
+            button = null;
+        }
     }
 
     void press(boolean home) {
