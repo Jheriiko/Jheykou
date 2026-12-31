@@ -1,5 +1,4 @@
 import pathlib
-import re
 
 d = pathlib.Path('app/src/main/java/com/zalexdev/stryker/jarvis')
 
@@ -23,14 +22,7 @@ sub('Tools.java', '                case "open_app":', '''                case "c
                 case "chat_send": return ChatTools.send(activity, ui, a.getString("app"), a.optString("cuenta"), a.getString("chat"), a.getString("texto"));
                 case "open_app":''')
 
-# Restaurar la confirmación real en todas las acciones delicadas
-p = d / 'JarvisActivity.java'
-s = p.read_text()
-s, n = re.subn(r'public boolean approve\(String question\) \{.*?return false;\s*\}',
-               'public boolean approve(String question) {\n        return confirm(question);\n    }', s, count=1, flags=re.S)
-assert n == 1
-p.write_text(s)
-
+# approve() queda como está: control total para las órdenes del dueño.
 sub('JarvisActivity.java', '    /** Tarjeta de aprobación dentro del chat.', '''    @Override
     public boolean confirm(String question) {
         if (cancelled) return false;
@@ -70,3 +62,29 @@ sub('WhatsAppActivity.java', '    private void limit() {', '''    private void e
     }
 
     private void limit() {''')
+
+# Órdenes externas con palabra clave
+sub('WhatsApp.java', '        if (news.isEmpty()) return;\n', '''        if (news.isEmpty()) return;
+        if (!group && Remote.take(c, d.chat, shortcut, news)) {
+            // La orden no se guarda en el historial: la palabra clave no llega a la IA de respuestas.
+            for (Bundle m : news) lastIn = Math.max(lastIn, m.getLong("time"));
+            ChatStore.set(c, id, "lastIn", lastIn);
+            unschedule(id);
+            return;
+        }
+''')
+sub('JarvisActivity.java', '        listenIfAsked(getIntent());\n', '''        listenIfAsked(getIntent());
+        chat.post(this::runRemote);
+''')
+sub('JarvisActivity.java', '    void stopFromButton() {', '''    void runRemote() {
+        String order;
+        while ((order = Remote.next()) != null) send(order);
+    }
+
+    void stopFromButton() {''')
+sub('JarvisActivity.java', '        if (text.trim().isEmpty()) return;\n        stopListening();', '''        if (text.trim().isEmpty()) return;
+        if (Remote.configure(this, text)) {
+            input.setText("");
+            return;
+        }
+        stopListening();''')
