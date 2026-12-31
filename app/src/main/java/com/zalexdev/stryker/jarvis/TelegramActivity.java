@@ -251,6 +251,12 @@ public class TelegramActivity extends Activity {
                 break;
             default:
                 text("Conectando…", 16, SOFT);
+                if (!a.error.isEmpty()) {
+                    button("Corregir API ID o Hash", () -> {
+                        p.edit().putBoolean("enabled", false).apply();
+                        TelegramManager.request(account, new org.drinkless.tdlib.TdApi.Close());
+                    });
+                }
         }
     }
 
