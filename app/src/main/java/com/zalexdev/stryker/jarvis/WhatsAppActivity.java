@@ -16,11 +16,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
-import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 
 /** Pantalla propia de WhatsApp: chats y todos sus ajustes. Se abre desde su tarjeta. */
 public class WhatsAppActivity extends Activity {
@@ -88,8 +84,10 @@ public class WhatsAppActivity extends Activity {
         row("Chats excluidos", "Un nombre por línea", v -> edit("Un nombre por línea", "excluded", "", true));
 
         section("Sistema");
-        row("Cuenta de Cloudflare y modelo",
-                WhatsApp.file(this, "token").isEmpty() ? "Sin configurar" : "Configurada", v -> account());
+        AiProvider.Config ai = AiProvider.load(this);
+        row("IA: proveedor, token y modelo", ai.token.isEmpty() ? "Sin configurar"
+                : AiProvider.NAMES[ai.provider] + (ai.model.isEmpty() ? "" : " · " + ai.model),
+                v -> startActivity(new Intent(this, WhatsAppAiActivity.class)));
         row("Actividad", "Lo que hizo la IA", v -> new AlertDialog.Builder(this).setTitle("Actividad")
                 .setMessage(p.getString("log", "Sin actividad.")).setPositiveButton("Cerrar", null)
                 .setNegativeButton("Borrar", (d, w) -> p.edit().remove("log").apply()).show());
@@ -177,40 +175,6 @@ public class WhatsAppActivity extends Activity {
             WhatsApp.prefs(this).edit().putInt("max", Integer.parseInt(names[w])).apply();
             draw();
         }).show();
-    }
-
-    private void account() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        EditText account = field(box, "Account ID de Cloudflare", WhatsApp.file(this, "account"));
-        EditText token = field(box, "Token de Cloudflare (Workers AI)", WhatsApp.file(this, "token"));
-        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        EditText model = field(box, "Modelo (vacío: el de siempre)", WhatsApp.file(this, "model"));
-        new AlertDialog.Builder(this).setTitle("IA de WhatsApp").setView(box)
-                .setPositiveButton("Guardar", (d, w) -> {
-                    save("account", account.getText().toString());
-                    save("token", token.getText().toString());
-                    save("model", model.getText().toString());
-                    draw();
-                })
-                .setNegativeButton("Cancelar", null).show();
-    }
-
-    private EditText field(LinearLayout box, String hint, String value) {
-        EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setSingleLine(true);
-        e.setText(value);
-        box.addView(e);
-        return e;
-    }
-
-    private void save(String name, String value) {
-        try (FileOutputStream out = new FileOutputStream(new File(getNoBackupFilesDir(), "wa_" + name))) {
-            out.write(value.trim().getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            Toast.makeText(this, "No se pudo guardar", Toast.LENGTH_LONG).show();
-        }
     }
 
     private void hours() {

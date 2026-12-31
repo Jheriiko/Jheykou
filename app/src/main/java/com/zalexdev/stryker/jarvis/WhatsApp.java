@@ -21,14 +21,6 @@ import com.zalexdev.stryker.R;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -365,27 +357,8 @@ final class WhatsApp {
         return false;
     }
 
-    /** Los ajustes propios de WhatsApp; si no hay, los que ya estaban puestos en Jarvis. */
-    static String file(Context c, String name) {
-        String own = read(c, "wa_" + name);
-        return own.isEmpty() ? read(c, "jarvis_" + name) : own;
-    }
-
-    private static String read(Context c, String name) {
-        try (FileInputStream in = new FileInputStream(new File(c.getNoBackupFilesDir(), name))) {
-            byte[] b = new byte[512];
-            int n = in.read(b);
-            return n <= 0 ? "" : new String(b, 0, n, StandardCharsets.UTF_8).trim();
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
     /** Petición aparte: solo el contexto de este chat; sin herramientas ni memoria del agente. */
     private static String ask(Context c, String id) throws Exception {
-        String account = file(c, "account"), token = file(c, "token"), model = file(c, "model");
-        if (account.isEmpty() || token.isEmpty()) throw new Exception("falta la cuenta de Cloudflare");
-        if (model.isEmpty()) model = "@cf/openai/gpt-oss-120b";
         JSONObject info = ChatStore.info(c, id);
         String general = prefs(c).getString("style", "");
         String system = general.isEmpty() || OLD_STYLE.equals(general) ? DEFAULT_STYLE : general;
@@ -413,32 +386,7 @@ final class WhatsApp {
             }
         }
         if (turn == null) throw new Exception("este chat no tiene mensajes");
-        JSONObject body = new JSONObject().put("model", model).put("max_tokens", 800).put("messages", turns);
-        URL url = new URL(account.startsWith("http") ? account
-                : "https://api.cloudflare.com/client/v4/accounts/" + account + "/ai/v1/chat/completions");
-        HttpURLConnection h = (HttpURLConnection) url.openConnection();
-        try {
-            h.setRequestMethod("POST");
-            h.setConnectTimeout(20000);
-            h.setReadTimeout(60000);
-            h.setDoOutput(true);
-            h.setRequestProperty("Authorization", "Bearer " + token);
-            h.setRequestProperty("Content-Type", "application/json");
-            try (OutputStream out = h.getOutputStream()) {
-                out.write(body.toString().getBytes(StandardCharsets.UTF_8));
-            }
-            if (h.getResponseCode() >= 400) throw new Exception("Cloudflare " + h.getResponseCode());
-            ByteArrayOutputStream all = new ByteArrayOutputStream();
-            try (InputStream in = h.getInputStream()) {
-                byte[] b = new byte[4096];
-                for (int n; (n = in.read(b)) > 0; ) all.write(b, 0, n);
-            }
-            JSONObject reply = new JSONObject(all.toString("UTF-8")).getJSONArray("choices")
-                    .getJSONObject(0).getJSONObject("message");
-            return reply.isNull("content") ? "" : reply.optString("content", "").trim();
-        } finally {
-            h.disconnect();
-        }
+        return AiProvider.chat(AiProvider.load(c), turns);
     }
 
     private static Notification.Builder builder(Context c) {
