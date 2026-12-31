@@ -53,7 +53,7 @@ final class WhatsApp {
     private static final long WAIT = 8 * 1000;
     private static final int CONTEXT = 20;
     // Solo palabras completas.
-    private static final Pattern DELICATE = Pattern.compile(
+    static final Pattern DELICATE = Pattern.compile(
             "(?iu)(?<!\\p{L})(dinero|plata|préstamo|prestamo|transferencia|transfiere|deuda|banco|tarjeta|"
             + "c[oó]digo|clave|contraseña|password|pin|otp|hospital|enfermo|enferma|m[eé]dico|accidente|"
             + "urgencia|emergencia|pelea|demanda|polic[ií]a)(?!\\p{L})");
@@ -265,7 +265,7 @@ final class WhatsApp {
         });
     }
 
-    private static boolean unusable(String answer) {
+    static boolean unusable(String answer) {
         return answer.isEmpty() || answer.startsWith("OMITIR") || REFUSAL.matcher(answer).find();
     }
 

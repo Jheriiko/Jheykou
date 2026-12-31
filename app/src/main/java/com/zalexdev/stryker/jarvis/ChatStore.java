@@ -43,9 +43,18 @@ final class ChatStore {
         return new File(c.getNoBackupFilesDir(), "whatsapp_chats");
     }
 
+    /** La carpeta de un chat: los de Telegram (tgN-...) van aparte, una raíz por cuenta. */
+    private static File folder(Context c, String id) {
+        return id.startsWith("tg") ? new File(telegramRoot(c, id.charAt(2) - '0'), id) : new File(root(c), id);
+    }
+
+    private static File telegramRoot(Context c, int account) {
+        return new File(c.getNoBackupFilesDir(), "telegram_chats_" + account);
+    }
+
     static synchronized JSONObject info(Context c, String id) {
         try {
-            List<String> lines = read(new File(new File(root(c), id), "info.json"));
+            List<String> lines = read(new File(folder(c, id), "info.json"));
             return lines.isEmpty() ? new JSONObject() : new JSONObject(lines.get(0));
         } catch (Exception e) {
             return new JSONObject();
@@ -55,7 +64,7 @@ final class ChatStore {
     static synchronized void set(Context c, String id, String name, Object value) {
         try {
             JSONObject o = info(c, id).put(name, value);
-            write(new File(new File(root(c), id), "info.json"), Collections.singletonList(o.toString()));
+            write(new File(folder(c, id), "info.json"), Collections.singletonList(o.toString()));
         } catch (Exception e) {
             android.util.Log.w("Jarvis", "chat", e);
         }
@@ -63,7 +72,7 @@ final class ChatStore {
 
     static synchronized void add(Context c, String id, String who, String text, long time) {
         try {
-            File file = new File(new File(root(c), id), "historial.jsonl");
+            File file = new File(folder(c, id), "historial.jsonl");
             List<String> lines = read(file);
             lines.add(new JSONObject().put("t", time).put("who", who).put("text", text).toString());
             if (lines.size() > KEEP) lines = lines.subList(lines.size() - KEEP, lines.size());
@@ -78,7 +87,7 @@ final class ChatStore {
     static synchronized List<JSONObject> history(Context c, String id, int limit) {
         List<JSONObject> out = new ArrayList<>();
         try {
-            List<String> lines = read(new File(new File(root(c), id), "historial.jsonl"));
+            List<String> lines = read(new File(folder(c, id), "historial.jsonl"));
             for (int i = Math.max(0, lines.size() - limit); i < lines.size(); i++) {
                 out.add(new JSONObject(lines.get(i)));
             }
@@ -90,15 +99,23 @@ final class ChatStore {
 
     /** Ids de los chats, el más reciente primero. */
     static synchronized List<String> list(Context c) {
+        return sorted(c, root(c));
+    }
+
+    static synchronized List<String> telegram(Context c, int account) {
+        return sorted(c, telegramRoot(c, account));
+    }
+
+    private static List<String> sorted(Context c, File dir) {
         List<String> ids = new ArrayList<>();
-        String[] names = root(c).list();
+        String[] names = dir.list();
         if (names != null) Collections.addAll(ids, names);
         Collections.sort(ids, (a, b) -> Long.compare(info(c, b).optLong("updated"), info(c, a).optLong("updated")));
         return ids;
     }
 
     static synchronized void delete(Context c, String id) {
-        File folder = new File(root(c), id);
+        File folder = folder(c, id);
         File[] files = folder.listFiles();
         if (files != null) for (File f : files) f.delete();
         folder.delete();

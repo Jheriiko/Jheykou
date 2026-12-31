@@ -30,14 +30,17 @@ public class WhatsAppAiActivity extends Activity {
     private EditText token, account, base, model;
     private TextView accountLabel, baseLabel, status;
     private Button test;
+    private String prefix;
     private List<String> models = new ArrayList<>();
     private int attempt;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setTitle("IA de WhatsApp");
-        AiProvider.Config cfg = AiProvider.load(this);
+        boolean telegram = getIntent().getBooleanExtra("telegram", false);
+        prefix = telegram ? AiProvider.TELEGRAM : AiProvider.WHATSAPP;
+        setTitle(telegram ? "IA de Telegram" : "IA de WhatsApp");
+        AiProvider.Config cfg = AiProvider.load(this, prefix);
         ScrollView scroll = new ScrollView(this);
         scroll.setFitsSystemWindows(true);
         LinearLayout list = new LinearLayout(this);
@@ -64,7 +67,7 @@ public class WhatsAppAiActivity extends Activity {
         test = button(list, "Detectar y probar", v -> detect());
         status = label(list, "");
         button(list, "Guardar", v -> {
-            AiProvider.save(this, current());
+            AiProvider.save(this, prefix, current());
             finish();
         });
         setContentView(scroll);
@@ -167,7 +170,7 @@ public class WhatsAppAiActivity extends Activity {
                 models = list;
                 if (!cfg.model.isEmpty()) model.setText(cfg.model);
                 else model.setText(AiProvider.CLOUDFLARE_MODEL);
-                AiProvider.save(this, current());
+                AiProvider.save(this, prefix, current());
                 status.setText("Funciona. Guardado.");
             });
         }).start();

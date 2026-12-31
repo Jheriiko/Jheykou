@@ -218,6 +218,15 @@ public class Dashboard extends Fragment {
             column.addView(entry, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        if (column.findViewWithTag("tg_entry") == null) {
+            com.google.android.material.button.MaterialButton entry =
+                    new com.google.android.material.button.MaterialButton(context);
+            entry.setTag("tg_entry");
+            entry.setText(R.string.dashboard_tile_telegram);
+            entry.setOnClickListener(v -> openTelegram());
+            column.addView(entry, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         column.addView(homePage, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         homePage.loadUrl(android.net.Uri.fromFile(page).toString());
@@ -232,13 +241,19 @@ public class Dashboard extends Fragment {
         }
     }
 
+    private void openTelegram() {
+        startActivity(new Intent(context, com.zalexdev.stryker.jarvis.TelegramActivity.class));
+    }
+
     private void openWhatsApp() {
         startActivity(new Intent(context, com.zalexdev.stryker.jarvis.WhatsAppChatsActivity.class));
     }
 
     private void openFromPage(String id) {
         if (!isAdded()) return;
-        if ("whatsapp".equals(id)) {
+        if ("telegram".equals(id)) {
+            openTelegram();
+        } else if ("whatsapp".equals(id)) {
             openWhatsApp();
         } else if ("jarvis".equals(id)) {
             startActivity(new Intent(context, com.zalexdev.stryker.jarvis.JarvisActivity.class));
@@ -1020,6 +1035,8 @@ public class Dashboard extends Fragment {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
         t.add(new Tool("whatsapp", R.string.dashboard_tile_whatsapp, R.drawable.ic_wa_card,
                 R.drawable.dashboard_tile_bg_teal, 0xFF00897B, true, this::openWhatsApp));
+        t.add(new Tool("telegram", R.string.dashboard_tile_telegram, R.drawable.ic_wa_card,
+                R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true, this::openTelegram));
         t.add(new Tool("apps", R.string.dashboard_tile_apps, R.drawable.tune,
                 R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true, this::showApps));
         return t;

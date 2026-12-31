@@ -50,6 +50,11 @@ android {
         }
     }
 
+    // TDLib (Telegram): la interfaz Java se genera en la compilación de GitHub.
+    sourceSets {
+        main.java.srcDirs += 'src/tdlib/java'
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

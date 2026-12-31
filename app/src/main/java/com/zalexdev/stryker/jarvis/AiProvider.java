@@ -32,6 +32,7 @@ final class AiProvider {
             "https://integrate.api.nvidia.com/v1", "https://api.cerebras.ai/v1", "https://api.x.ai/v1",
             "https://router.huggingface.co/v1", ""};
     static final int CLOUDFLARE = 0, CUSTOM = 12;
+    static final String WHATSAPP = "wa_", TELEGRAM = "tg_";
     static final String CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-120b";
 
     static final class Config {
@@ -61,8 +62,13 @@ final class AiProvider {
     }
 
     static synchronized Config load(Context c) {
-        // Una sola vez: se copia lo que ya estaba en Jarvis; desde ahí son independientes.
-        if (read(c, "wa_provider").isEmpty()) {
+        return load(c, WHATSAPP);
+    }
+
+    /** Cada tarjeta guarda su propio proveedor, token y modelo (prefijo wa_ o tg_). */
+    static synchronized Config load(Context c, String pre) {
+        // Una sola vez: WhatsApp copia lo que ya estaba en Jarvis; desde ahí son independientes.
+        if (WHATSAPP.equals(pre) && read(c, "wa_provider").isEmpty()) {
             for (String name : new String[]{"account", "token", "model"}) {
                 if (read(c, "wa_" + name).isEmpty()) write(c, "wa_" + name, read(c, "jarvis_" + name));
             }
@@ -70,24 +76,24 @@ final class AiProvider {
         }
         Config cfg = new Config();
         try {
-            cfg.provider = Integer.parseInt(read(c, "wa_provider"));
+            cfg.provider = Integer.parseInt(read(c, pre + "provider"));
         } catch (NumberFormatException e) {
             cfg.provider = CLOUDFLARE;
         }
         if (cfg.provider < 0 || cfg.provider > CUSTOM) cfg.provider = CLOUDFLARE;
-        cfg.token = read(c, "wa_token");
-        cfg.base = read(c, "wa_base");
-        cfg.model = read(c, "wa_model");
-        cfg.account = read(c, "wa_account");
+        cfg.token = read(c, pre + "token");
+        cfg.base = read(c, pre + "base");
+        cfg.model = read(c, pre + "model");
+        cfg.account = read(c, pre + "account");
         return cfg;
     }
 
-    static synchronized void save(Context c, Config cfg) {
-        write(c, "wa_provider", String.valueOf(cfg.provider));
-        write(c, "wa_token", cfg.token);
-        write(c, "wa_base", cfg.base);
-        write(c, "wa_model", cfg.model);
-        write(c, "wa_account", cfg.account);
+    static synchronized void save(Context c, String pre, Config cfg) {
+        write(c, pre + "provider", String.valueOf(cfg.provider));
+        write(c, pre + "token", cfg.token);
+        write(c, pre + "base", cfg.base);
+        write(c, pre + "model", cfg.model);
+        write(c, pre + "account", cfg.account);
     }
 
     private static String read(Context c, String name) {

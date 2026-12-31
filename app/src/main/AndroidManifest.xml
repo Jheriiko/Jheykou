@@ -300,6 +300,29 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault" />
 
+        <activity
+            android:name=".jarvis.TelegramActivity"
+            android:exported="true"
+            android:icon="@drawable/ic_tg_launcher"
+            android:label="@string/dashboard_tile_telegram"
+            android:taskAffinity="com.zalexdev.stryker.telegram"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".jarvis.TelegramService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Mantiene conectadas las cuentas de Telegram del usuario" />
+        </service>
+
         <receiver
             android:name=".jarvis.WhatsAppReceiver"
             android:exported="false" />

@@ -96,3 +96,5 @@
 -keep class com.jcraft.jsch.** { *; }
 -keepclassmembers class com.jcraft.jsch.** { *; }
 -dontwarn com.jcraft.jsch.**
+
+-keep class org.drinkless.tdlib.** { *; }
