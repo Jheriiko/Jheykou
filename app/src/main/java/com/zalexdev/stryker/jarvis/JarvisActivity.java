@@ -828,11 +828,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 + "5. Nunca respondas solo que no puedes: prueba otra herramienta, comando o paquete, o programa la función. Si aun así no se logra, di qué intentaste, el error y qué necesitas.\n"
                 + "Para cambiar esta app (si algo no lo puedes hacer con tus herramientas, prográmalo):\n"
                 + "- run_command corre en Linux; si la máquina virtual está apagada, iníciala con vm.\n"
-                + "- Código en /root/strykerapp, rama apariencia. Tu código: "
+                + "- Código en /root/strykerapp, rama jarvis-control-chats. Antes de programar lee docs/PROGRAMAR.md y síguelo. Tu código: "
                 + "app/src/main/java/com/zalexdev/stryker/jarvis/. Empieza con git pull --ff-only.\n"
                 + "- No borres permisos del manifest ni cambios del usuario.\n"
                 + "- Sube con git commit y git push. Compila con: "
-                + "gh workflow run 'Compilar Jeykou Firmado' --ref apariencia\n"
+                + "gh workflow run 'Compilar Jeykou Firmado' --ref jarvis-control-chats\n"
                 + "- Revisa con gh run list y gh run view ID (espera con sleep 60; no uses gh run watch). "
                 + "Si falla, gh run view ID --log-failed, corrige y repite.\n"
                 + "- Descarga el APK con gh run download ID -D /host/apk-ID y dile la ruta para instalarlo.\n";
