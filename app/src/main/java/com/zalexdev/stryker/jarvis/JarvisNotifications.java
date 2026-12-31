@@ -4,13 +4,21 @@ import android.app.Notification;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
-/** Lee las notificaciones activas solo cuando el agente lo pide. */
+/** Lee notificaciones para el agente y para los borradores de WhatsApp. */
 public class JarvisNotifications extends NotificationListenerService {
 
     static volatile JarvisNotifications instance;
 
     @Override public void onListenerConnected() { instance = this; }
     @Override public void onListenerDisconnected() { instance = null; }
+
+    @Override public void onNotificationPosted(StatusBarNotification posted) {
+        try {
+            WhatsApp.onPosted(this, posted);
+        } catch (RuntimeException e) {
+            android.util.Log.w("Jarvis", "WhatsApp", e);
+        }
+    }
 
     String dump() {
         StringBuilder out = new StringBuilder();

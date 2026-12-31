@@ -277,6 +277,15 @@
         </activity>
 
         <activity
+            android:name=".jarvis.WhatsAppActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault" />
+
+        <receiver
+            android:name=".jarvis.WhatsAppReceiver"
+            android:exported="false" />
+
+        <activity
             android:name=".jarvis.PermissionsActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault" />

@@ -538,6 +538,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         toggle(list, "Animaciones", "animate");
         toggle(list, "Conversación continua", "continuous");
         toggle(list, "Botón flotante", "floating");
+        item(list, "WhatsApp", "Abrir", v -> startActivity(new Intent(this, WhatsAppActivity.class)));
         item(list, "Historial de acciones", "Ver", v -> showHistory());
         item(list, "Cuenta de Cloudflare y modelo", "Editar", v -> settings());
         item(list, "Permisos del teléfono", "Abrir",
