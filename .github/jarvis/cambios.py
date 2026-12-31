@@ -1,4 +1,5 @@
 import pathlib
+import re
 
 d = pathlib.Path('app/src/main/java/com/zalexdev/stryker/jarvis')
 
@@ -88,3 +89,24 @@ sub('JarvisActivity.java', '        if (text.trim().isEmpty()) return;\n        
             return;
         }
         stopListening();''')
+
+# Burbuja: escucha en segundo plano con tarjeta flotante
+p = d / 'JarvisAccessibility.java'
+s, n = re.subn(r'JarvisActivity a = JarvisActivity\.activeInstance;\s*if \(working && a != null\).*?\.putExtra\("listen", true\)\);',
+               'BubbleVoice.tap(this, working);', p.read_text(), count=1, flags=re.S)
+assert n == 1
+p.write_text(s)
+
+sub('JarvisActivity.java', '    void stopFromButton() {', '''    void fromBubble(String text) {
+        byVoice = false;
+        send(text);
+    }
+
+    void stopFromButton() {''')
+sub('JarvisActivity.java', 'status.setText(text);', 'status.setText(text);\n            BubbleVoice.status(text);')
+sub('JarvisActivity.java', 'bubble(text, false);', 'bubble(text, false);\n        BubbleVoice.answer(text);')
+sub('JarvisActivity.java', 'runOnUiThread(() -> card(question, yes, latch));',
+    'runOnUiThread(() -> card(question, yes, latch));\n        BubbleVoice.ask(question, yes, latch);')
+sub('JarvisActivity.java', 'visible = true;', 'visible = true;\n        BubbleVoice.hide();')
+# Atrás deja Jarvis vivo en segundo plano para que la burbuja pueda usarlo.
+sub('JarvisActivity.java', 'else super.onBackPressed();', 'else moveTaskToBack(true);')
