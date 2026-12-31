@@ -305,7 +305,15 @@ final class WhatsApp {
         Draft d = replies.get(id);
         if (d == null || d.open == null) return false;
         try {
-            d.open.send();
+            if (Build.VERSION.SDK_INT >= 34) {
+                // Sin este permiso explícito, Android puede ignorar la apertura sin avisar.
+                android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
+                options.setPendingIntentBackgroundActivityStartMode(
+                        android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                d.open.send(null, 0, null, null, null, null, options.toBundle());
+            } else {
+                d.open.send();
+            }
             return true;
         } catch (PendingIntent.CanceledException e) {
             return false;
