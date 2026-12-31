@@ -282,11 +282,61 @@ public class JarvisAccessibility extends AccessibilityService {
 
     private void paint() {
         if (button == null) return;
-        button.setText(working ? "■" : "J");
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        d.setColor(working ? 0xEEE0342B : 0xEEE91E8C);
-        button.setBackground(d);
+        button.setText("");
+        button.setContentDescription(working ? "Detener a Jarvis" : "Hablar con Jarvis");
+        // Imagen propia si existe ui/jarvis/boton.png; al trabajar siempre se ve "detener".
+        String path = getSharedPreferences("jarvis", MODE_PRIVATE).getString("button_image", "");
+        android.graphics.Bitmap own = working || path.isEmpty() ? null : android.graphics.BitmapFactory.decodeFile(path);
+        button.setBackground(own == null ? new Logo(working)
+                : new android.graphics.drawable.BitmapDrawable(getResources(), own));
+    }
+
+    /** El orbe de Jarvis; mientras trabaja se vuelve rojo con el símbolo de detener. */
+    private static final class Logo extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final boolean stop;
+
+        Logo(boolean stop) { this.stop = stop; }
+
+        @Override
+        public void draw(android.graphics.Canvas c) {
+            float x = getBounds().exactCenterX(), y = getBounds().exactCenterY();
+            float r = Math.min(getBounds().width(), getBounds().height()) / 2f;
+            int light = stop ? 0xFFFF8B8B : 0xFFE06BFF, dark = stop ? 0xFFC62828 : 0xFF6A3CFF;
+
+            p.setShader(null);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(0xF0140B24);
+            c.drawCircle(x, y, r, p);
+
+            p.setStyle(android.graphics.Paint.Style.STROKE);
+            p.setStrokeWidth(r * 0.07f);
+            p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            android.graphics.RectF ring = new android.graphics.RectF(x - r * .82f, y - r * .82f, x + r * .82f, y + r * .82f);
+            p.setColor(light);
+            c.drawArc(ring, -60, 100, false, p);
+            c.drawArc(ring, 120, 100, false, p);
+            p.setColor(dark);
+            c.drawArc(ring, 55, 50, false, p);
+            c.drawArc(ring, 235, 50, false, p);
+
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(new android.graphics.RadialGradient(x - r * .2f, y - r * .2f, r * .85f,
+                    new int[]{0xFFFFFFFF, light, dark}, new float[]{0f, .4f, 1f},
+                    android.graphics.Shader.TileMode.CLAMP));
+            c.drawCircle(x, y, r * .58f, p);
+
+            if (stop) {
+                p.setShader(null);
+                p.setColor(0xFFFFFFFF);
+                c.drawRoundRect(new android.graphics.RectF(x - r * .2f, y - r * .2f, x + r * .2f, y + r * .2f),
+                        r * .06f, r * .06f, p);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { p.setColorFilter(f); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
     void showButton(boolean on) {
@@ -306,8 +356,6 @@ public class JarvisAccessibility extends AccessibilityService {
         at.y = size * 4;
         button = new android.widget.TextView(this);
         button.setGravity(android.view.Gravity.CENTER);
-        button.setTextColor(0xFFFFFFFF);
-        button.setTextSize(20);
         final float[] down = new float[4];
         button.setOnTouchListener((v, e) -> {
             float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];

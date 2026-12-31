@@ -94,7 +94,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     /** Conversación continua: vuelve a escuchar cuando termina de hablar. */
     private void listenAgain() {
         chat.postDelayed(() -> {
-            if (!byVoice || busy || !visible || isDestroyed()) return;
+            if (!byVoice || busy || listening || !visible || isDestroyed()) return;
             if (voice != null && voice.isSpeaking()) listenAgain();
             else listen();
         }, 800);
@@ -113,6 +113,77 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private ImageView action;
     private TextToSpeech voice;
     private JarvisOrb orb;
+    private HudBackground hud;
+    private WebScreen web;
+    private FrameLayout screen;
+    private long webStamp;
+    private boolean webReady;
+
+    private java.io.File webDir() {
+        java.io.File share = null;
+        try { share = new com.zalexdev.stryker.utils.Core(this).guest().shareDir(); } catch (Exception ignored) {}
+        if (share == null) share = new java.io.File("/sdcard/Stryker");
+        return new java.io.File(share, "ui/jarvis");
+    }
+
+    /** Pone (o quita) la pantalla editable encima de la original. */
+    private void loadWeb() {
+        if (screen == null) return;
+        java.io.File dir = webDir();
+        if (!prefs().getBoolean("web_installed", false)) {
+            WebScreen.install(this, dir, false);
+            if (new java.io.File(dir, "index.html").exists()) prefs().edit().putBoolean("web_installed", true).apply();
+        }
+        webStamp = WebScreen.stamp(dir);
+        prefs().edit().putString("button_image", new java.io.File(dir, "boton.png").getPath()).apply();
+        JarvisAccessibility.working(busy);
+        closeWeb();
+        if (!new java.io.File(dir, "index.html").exists()) return;
+        webReady = false;
+        final WebScreen page = new WebScreen(this, dir, new WebScreen.Actions() {
+            @Override public void ready() {
+                if (web == null || webReady) return;
+                webReady = true;
+                for (String[] m : shown) web.call("onMensaje", m[0], m[1]);
+                web.call("onEstado", status.getText().toString(), busy);
+            }
+            @Override public void send(String text) {
+                byVoice = false;
+                JarvisActivity.this.send(text);
+            }
+            @Override public void listenNow() { listen(); }
+            @Override public void stopNow() { stop(); }
+            @Override public void open(String tab) {
+                showWeb(false);
+                show("acciones".equals(tab) ? 1 : "memoria".equals(tab) ? 2 : "ajustes".equals(tab) ? 3 : 0);
+            }
+            @Override public boolean animations() { return prefs().getBoolean("animate", true); }
+        });
+        web = page;
+        page.setFitsSystemWindows(true);
+        screen.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        // Si el diseño está roto y no responde, vuelve la pantalla original.
+        page.postDelayed(() -> {
+            if (web != page || webReady) return;
+            closeWeb();
+            note("El diseño de ui/jarvis no respondió. Escribe «restaurar diseño» para recuperarlo.", RED);
+        }, 5000);
+    }
+
+    private void closeWeb() {
+        if (web == null) return;
+        screen.removeView(web);
+        web.destroy();
+        web = null;
+    }
+
+    private void showWeb(boolean on) {
+        if (web != null) web.setVisibility(on ? View.VISIBLE : View.GONE);
+    }
+
+    private void reloadWebIfChanged() {
+        if (screen != null && WebScreen.stamp(webDir()) != webStamp) loadWeb();
+    }
     private TextView dots;
     private final View[] pages = new View[4];
     private final LinearLayout[] tabs = new LinearLayout[4];
@@ -170,15 +241,15 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
         LinearLayout root = column();
         root.setFitsSystemWindows(true);
-        root.setBackgroundColor(back);
         LinearLayout page = column();
         page.setPadding(dp(16), dp(10), dp(16), dp(8));
         root.addView(page, new LinearLayout.LayoutParams(-1, -1));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = label("JARVIS", 17, TEXT);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView name = label("J.A.R.V.I.S", 18, TEXT);
+        name.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        name.setShadowLayer(dp(8), 0, 0, accent);
         name.setLetterSpacing(0.3f);
         top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         TextView playerBtn = label("🎵", 18, TEXT);
@@ -198,6 +269,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         core.addView(orb, new LinearLayout.LayoutParams(-1, dp(124)));
         status = label("", 13, accent);
         status.setGravity(Gravity.CENTER);
+        status.setTypeface(Typeface.MONOSPACE);
+        status.setAllCaps(true);
+        status.setLetterSpacing(0.2f);
         core.addView(status);
         page.addView(core);
         mediaPanel = new android.widget.LinearLayout(this);
@@ -257,7 +331,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         action.setBackground(round);
         action.setPadding(dp(13), dp(13), dp(13), dp(13));
         action.setOnClickListener(v -> {
-            if (input.getText().toString().trim().isEmpty()) listen();
+            if (listening || input.getText().toString().trim().isEmpty()) listen();
             else { byVoice = false; send(input.getText().toString()); };
         });
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(50), dp(50));
@@ -287,7 +361,13 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             int wanted = b - t < dp(540) ? View.GONE : View.VISIBLE;
             if (core.getVisibility() != wanted) core.post(() -> core.setVisibility(wanted));
         });
-        setContentView(root);
+        hud = new HudBackground(this, back, accent, second, prefs().getBoolean("animate", true));
+        closeWeb();
+        screen = new FrameLayout(this);
+        screen.addView(hud, new FrameLayout.LayoutParams(-1, -1));
+        screen.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(screen);
+        loadWeb();
         for (String[] m : shown) draw(m, false);
         updateAction();
         show(0);
@@ -427,6 +507,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             agent.reset();
             shown.clear();
             chat.removeAllViews();
+            loadWeb();
             toast("Conversación borrada");
         });
         return list;
@@ -437,7 +518,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             boolean on = !prefs().getBoolean(key, true);
             prefs().edit().putBoolean(key, on).apply();
             ((TextView) v).setText(on ? "Sí" : "No");
-            if ("animate".equals(key)) orb.colors(accent, second, on);
+            if ("animate".equals(key)) {
+                orb.colors(accent, second, on);
+                hud.animate(on);
+            }
             if ("voice".equals(key) && !on && voice != null) voice.stop();
             if ("floating".equals(key) && JarvisAccessibility.instance != null) JarvisAccessibility.instance.showButton(on);
         });
@@ -483,6 +567,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
+        // Paneles de cristal con borde luminoso, para que se vea el fondo.
+        if (color == surface) {
+            d.setColor((color & 0x00FFFFFF) | 0xB8000000);
+            d.setStroke(dp(1), (accent & 0x00FFFFFF) | 0x66000000);
+        }
         return d;
     }
 
@@ -512,6 +601,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private void state(String text) {
         runOnUiThread(() -> {
             status.setText(text);
+            if (web != null) web.call("onEstado", text, busy);
             boolean hear = text.startsWith("Escuchando");
             boolean working = text.startsWith("Pensando") || text.startsWith("Ejecutando")
                     || text.startsWith("Deteniendo");
@@ -602,31 +692,82 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         return e;
     }
 
+    private android.speech.SpeechRecognizer ears;
+    private boolean listening;
+
+    /** Escucha dentro de Jarvis, sin la ventana de Google. Tocar otra vez cancela. */
     private void listen() {
-        try {
-            startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO"), VOICE);
-            state("Escuchando…");
-        } catch (Exception e) {
-            note("Este teléfono no tiene reconocimiento de voz (instala la app de Google).", MUTED);
+        if (listening) {
+            stopListening();
+            return;
         }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE);
+            return;
+        }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            note("Este teléfono no tiene reconocimiento de voz (instala la app de Google).", MUTED);
+            return;
+        }
+        if (voice != null) voice.stop();
+        if (ears != null) ears.destroy();
+        ears = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+        ears.setRecognitionListener(new android.speech.RecognitionListener() {
+            @Override public void onReadyForSpeech(Bundle b) { state("Escuchando…"); }
+            @Override public void onBeginningOfSpeech() {}
+            @Override public void onRmsChanged(float level) {}
+            @Override public void onBufferReceived(byte[] b) {}
+            @Override public void onEndOfSpeech() {}
+            @Override public void onEvent(int type, Bundle b) {}
+            @Override public void onPartialResults(Bundle b) {
+                ArrayList<String> part = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                if (listening && part != null && !part.isEmpty() && !part.get(0).isEmpty()) {
+                    input.setText(part.get(0));
+                    if (web != null) web.call("onParcial", part.get(0));
+                }
+            }
+            @Override public void onError(int error) {
+                if (!listening) return;
+                stopListening();
+                if (error != android.speech.SpeechRecognizer.ERROR_NO_MATCH
+                        && error != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    note("No pude escuchar (error " + error + ").", MUTED);
+                }
+            }
+            @Override public void onResults(Bundle b) {
+                if (!listening) return;
+                stopListening();
+                ArrayList<String> heard = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                if (heard != null && !heard.isEmpty()) {
+                    byVoice = true;
+                    send(heard.get(0));
+                }
+            }
+        });
+        listening = true;
+        state("Escuchando…");
+        ears.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO")
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true));
+    }
+
+    private void stopListening() {
+        if (!listening) return;
+        listening = false;
+        byVoice = false;
+        if (ears != null) ears.cancel();
+        input.setText("");
+        if (web != null) web.call("onParcial", "");
+        if (!busy) idle();
     }
 
     @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request != VOICE) return;
-        if (!busy) idle();
-        if (result != RESULT_OK || data == null) {
-            byVoice = false;
-            return;
-        }
-        ArrayList<String> heard = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (heard != null && !heard.isEmpty()) {
-            byVoice = true;
-            send(heard.get(0));
-        }
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == VOICE && results.length > 0
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) listen();
     }
 
     static final String DEFAULT_RULES = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
@@ -659,6 +800,12 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             android.widget.Toast.makeText(this, "Reglas originales restauradas", android.widget.Toast.LENGTH_LONG).show();
             return;
         }
+        if (text.trim().equalsIgnoreCase("restaurar diseño")) {
+            WebScreen.install(this, webDir(), true);
+            input.setText("");
+            loadWeb();
+            return;
+        }
         if (busy) {
             queued.add(text);
             input.setText("");
@@ -675,6 +822,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
         final String system = Tools.rules(this) + "\n"
                 + "Rutinas guardadas (si el usuario dice el nombre de una, haz sus pasos): " + Extras.routines(this) + "\n"
+                + "Puedes rediseñar toda tu pantalla editando con run_command los archivos de /host/ui/jarvis/: "
+                + "index.html (partes), estilo.css (colores y formas), fondo.js (fondo animado), app.js (no quites Jarvis.lista()). "
+                + "boton.png cambia el logo del botón flotante. Antes de editar copia el archivo a .bak, haz cambios pequeños "
+                + "con sed o reescribe un archivo corto, y no uses nada de internet. La pantalla se recarga sola al terminar.\n"
                 + "Lo que sabes del usuario:\n" + Tools.memory(this)
                 + (MemoryStore.getRecentChat(this, 15).isEmpty() ? "" : "\n\nHistorial reciente de chats anteriores:\n" + MemoryStore.getRecentChat(this, 15));
         input.setText("");
@@ -692,6 +843,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 busy = false;
                 stopChip.setVisibility(View.GONE);
                 idle();
+                reloadWebIfChanged();
                 String next = queued.poll();
                 if (next != null && !isDestroyed()) send(next);
                 else {
@@ -720,6 +872,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     private void remember(String[] message) {
         shown.add(message);
+        if (web != null && webReady) web.call("onMensaje", message[0], message[1]);
         draw(message, true);
     }
 
@@ -750,6 +903,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private void stop() {
         cancelled = true;
         queued.clear();
+        stopListening();
         byVoice = false;
         agent.abort();
         if (voice != null) voice.stop();
@@ -925,7 +1079,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     /** Atrás no cierra Jarvis mientras trabaja: lo manda al fondo. */
     @Override
     public void onBackPressed() {
-        if (busy) moveTaskToBack(true);
+        if (web != null && web.getVisibility() != View.VISIBLE) showWeb(true);
+        else if (busy) moveTaskToBack(true);
         else super.onBackPressed();
     }
 
@@ -933,11 +1088,13 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     protected void onResume() {
         super.onResume();
         visible = true;
+        reloadWebIfChanged();
     }
 
     @Override
     protected void onPause() {
         visible = false;
+        stopListening();
         super.onPause();
     }
 
@@ -950,6 +1107,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         activeInstance = null;
         if (waiting != null) waiting.countDown();
         if (voice != null) voice.shutdown();
+        if (ears != null) ears.destroy();
         worker.shutdown();
         mediaHandler.removeCallbacks(commandWatcher);
         dockPlayer();
@@ -1481,6 +1639,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     public void showInMediaPanel(String path) {
         runOnUiThread(() -> {
             if (mediaPanel == null) return;
+            showWeb(false);
             closeMediaPanel();
             currentMediaPath = path;
             isStream = path.startsWith("http://") || path.startsWith("https://");

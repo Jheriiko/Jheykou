@@ -56,7 +56,7 @@ final class Agent {
                 messages.put(new JSONObject().put("role", "system").put("content", system));
                 for (int i = 0; i < history.length(); i++) messages.put(history.get(i));
                 JSONObject body = new JSONObject().put("model", model).put("messages", messages)
-                        .put("tools", Tools.schema()).put("max_tokens", 1200);
+                        .put("tools", Tools.schema()).put("max_tokens", 3000);
 
                 JSONObject choice = post(host, account, token, body).getJSONArray("choices").getJSONObject(0);
                 JSONObject reply = choice.getJSONObject("message");
