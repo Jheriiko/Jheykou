@@ -281,6 +281,11 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault" />
 
+        <activity
+            android:name=".jarvis.WhatsAppChatsActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.DeviceDefault" />
+
         <receiver
             android:name=".jarvis.WhatsAppReceiver"
             android:exported="false" />

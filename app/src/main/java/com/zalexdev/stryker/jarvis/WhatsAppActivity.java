@@ -36,6 +36,7 @@ public class WhatsAppActivity extends Activity {
         SharedPreferences p = WhatsApp.prefs(this);
         boolean paused = System.currentTimeMillis() < p.getLong("paused", 0);
         toggle("Activar WhatsApp", "on");
+        button("Chats (uno por cliente)", v -> startActivity(new android.content.Intent(this, WhatsAppChatsActivity.class)));
         toggle("Responder automáticamente", "auto");
         toggle("Grupos (solo si escriben tu nombre)", "groups");
         button(paused ? "Reanudar" : "Pausar 1 hora", v -> {

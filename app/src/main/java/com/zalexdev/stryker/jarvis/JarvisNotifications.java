@@ -9,7 +9,14 @@ public class JarvisNotifications extends NotificationListenerService {
 
     static volatile JarvisNotifications instance;
 
-    @Override public void onListenerConnected() { instance = this; }
+    @Override public void onListenerConnected() {
+        instance = this;
+        try {
+            for (StatusBarNotification n : getActiveNotifications()) WhatsApp.remember(this, n);
+        } catch (RuntimeException e) {
+            android.util.Log.w("Jarvis", "WhatsApp", e);
+        }
+    }
     @Override public void onListenerDisconnected() { instance = null; }
 
     @Override public void onNotificationPosted(StatusBarNotification posted) {
