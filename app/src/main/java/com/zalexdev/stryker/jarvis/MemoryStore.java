@@ -61,29 +61,34 @@ public class MemoryStore {
         writeArray(ctx, arr);
     }
 
-    /**
-     * Adds a chat entry (role + content) to the persistent memory. The entry is stored as a JSON
-     * object with the fields "timestamp", "role" and "content" inside the same JSON array file.
-     * This allows Jarvis to recall the full conversation history across app restarts.
-     */
-    public static synchronized void addChatEntry(Context ctx, String role, String content) {
-        JSONArray arr = new JSONArray();
+    private static final int MAX_ENTRIES = 200;
+    private static final int MAX_TEXT = 2000;
+    /** Un solo hilo: los mensajes se guardan en orden y sin frenar la pantalla. */
+    private static final java.util.concurrent.ExecutorService IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** Guarda un mensaje del chat; solo se conservan los últimos MAX_ENTRIES. */
+    public static void addChatEntry(Context ctx, String role, String content) {
+        final Context app = ctx.getApplicationContext();
+        final long now = System.currentTimeMillis();
+        IO.execute(() -> append(app, now, role, content));
+    }
+
+    private static synchronized void append(Context ctx, long time, String role, String content) {
+        JSONArray arr;
         try {
-            String existing = getAll(ctx);
-            arr = new JSONArray(existing);
+            arr = new JSONArray(getAll(ctx));
         } catch (JSONException e) {
             Log.w(TAG, "Corrupted memory file while adding chat entry, resetting", e);
             arr = new JSONArray();
         }
         try {
-            org.json.JSONObject obj = new org.json.JSONObject();
-            obj.put("timestamp", System.currentTimeMillis());
-            obj.put("role", role);
-            obj.put("content", content);
-            arr.put(obj);
+            String text = content.length() > MAX_TEXT ? content.substring(0, MAX_TEXT) + "…" : content;
+            arr.put(new org.json.JSONObject().put("timestamp", time).put("role", role).put("content", text));
         } catch (JSONException e) {
             Log.e(TAG, "Failed to build chat entry JSON", e);
         }
+        while (arr.length() > MAX_ENTRIES) arr.remove(0);
         writeArray(ctx, arr);
     }
 

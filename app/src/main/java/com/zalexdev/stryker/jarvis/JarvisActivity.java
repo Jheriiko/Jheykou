@@ -134,6 +134,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             WebScreen.install(this, dir, false);
             if (new java.io.File(dir, "index.html").exists()) prefs().edit().putBoolean("web_installed", true).apply();
         }
+        // Copia solo lo que falte (pagina.js) sin tocar tu diseño.
+        if (new java.io.File(dir, "index.html").exists()) WebScreen.install(this, dir, false);
         webStamp = WebScreen.stamp(dir);
         prefs().edit().putString("button_image", new java.io.File(dir, "boton.png").getPath()).apply();
         JarvisAccessibility.working(busy);
@@ -144,6 +146,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             @Override public void ready() {
                 if (web == null || webReady) return;
                 webReady = true;
+                web.evaluateJavascript("if(!window.onPagina){var s=document.createElement('script');"
+                        + "s.src='pagina.js';document.body.append(s)}", null);
                 for (String[] m : shown) web.call("onMensaje", m[0], m[1]);
                 web.call("onEstado", status.getText().toString(), busy);
             }
@@ -153,15 +157,29 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             }
             @Override public void listenNow() { listen(); }
             @Override public void stopNow() { stop(); }
+            @Override public void typing() { stopTyping(); }
             @Override public void open(String tab) {
+                webTab = "acciones".equals(tab) ? 1 : "memoria".equals(tab) ? 2 : "ajustes".equals(tab) ? 3 : 0;
+                if (webTab == 0) return;
+                show(webTab);
+                sendPage();
+            }
+            @Override public void tap(int index) {
+                if (index < 0 || index >= webTaps.size()) return;
+                webTaps.get(index).performClick();
+                if (web != null) web.postDelayed(() -> sendPage(), 300);
+            }
+            @Override public void player() {
                 showWeb(false);
-                show("acciones".equals(tab) ? 1 : "memoria".equals(tab) ? 2 : "ajustes".equals(tab) ? 3 : 0);
+                show(0);
+                togglePlayer();
             }
             @Override public boolean animations() { return prefs().getBoolean("animate", true); }
         });
         web = page;
         page.setFitsSystemWindows(true);
         screen.addView(page, new FrameLayout.LayoutParams(-1, -1));
+        covered(true);
         // Si el diseño está roto y no responde, vuelve la pantalla original.
         page.postDelayed(() -> {
             if (web != page || webReady) return;
@@ -170,15 +188,38 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }, 5000);
     }
 
+    private int webTab;
+    private final ArrayList<View> webTaps = new ArrayList<>();
+
+    private void sendPage() {
+        if (web == null) return;
+        // Si la acción volvió al chat, se cierra el panel.
+        if (pages[webTab].getVisibility() != View.VISIBLE) {
+            web.call("onPagina", "");
+            if (input.length() > 0) web.call("onParcial", input.getText().toString());
+        } else web.call("onPagina", PaginaNativa.describe(pages[webTab], webTaps));
+    }
+
     private void closeWeb() {
         if (web == null) return;
         screen.removeView(web);
         web.destroy();
         web = null;
+        covered(false);
     }
 
     private void showWeb(boolean on) {
-        if (web != null) web.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (web == null) return;
+        web.setVisibility(on ? View.VISIBLE : View.GONE);
+        covered(on);
+    }
+
+    /** Apaga las animaciones de la pantalla original mientras la web la tapa. */
+    private void covered(boolean on) {
+        for (int i = 0; i < screen.getChildCount(); i++) {
+            View v = screen.getChildAt(i);
+            if (v != web) v.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        }
     }
 
     private void reloadWebIfChanged() {
@@ -315,6 +356,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         entry.setGravity(Gravity.BOTTOM);
         input = new EditText(this);
         input.setHint("Pídele algo a Jarvis");
+        input.setOnClickListener(v -> stopTyping());
+        input.setOnFocusChangeListener((v, focus) -> { if (focus) stopTyping(); });
         input.setHintTextColor(MUTED);
         input.setTextColor(TEXT);
         input.setTextSize(15);
@@ -530,25 +573,20 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     /** Lo que Jarvis recuerda, con un botón para borrar cada dato. */
     private void drawMemory() {
         memoryList.removeAllViews();
-        final ArrayList<String> facts = new ArrayList<>();
-        for (String f : ("\n" + Tools.memory(this)).split("\n- ")) {
-            if (!f.trim().isEmpty()) facts.add(f.trim());
-        }
-        if (facts.isEmpty()) {
+        final org.json.JSONObject facts = Tools.memoryObj(this);
+        if (facts.length() == 0) {
             memoryList.addView(label("Todavía no hay nada guardado. Dile: «recuerda que…»", 14, MUTED));
             return;
         }
-        for (int i = 0; i < facts.size(); i++) {
-            final int index = i;
-            item(memoryList, facts.get(i), "Borrar", v -> {
+        for (java.util.Iterator<String> it = facts.keys(); it.hasNext(); ) {
+            final String key = it.next();
+            item(memoryList, facts.optString(key), "Borrar", v -> {
                 if (busy) {
                     toast("Espera a que Jarvis termine.");
                     return;
                 }
-                facts.remove(index);
-                StringBuilder kept = new StringBuilder();
-                for (String f : facts) kept.append("- ").append(f).append('\n');
-                prefs().edit().putString("memory", kept.toString()).apply();
+                facts.remove(key);
+                Tools.saveMemoryObj(this, facts);
                 drawMemory();
             });
         }
@@ -753,6 +791,13 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true));
     }
 
+    /** Al empezar a escribir se apaga el micrófono. */
+    private void stopTyping() {
+        if (!listening) return;
+        stopListening();
+        if (!busy) idle();
+    }
+
     private void stopListening() {
         if (!listening) return;
         listening = false;
@@ -794,6 +839,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     private void send(String text) {
         if (text.trim().isEmpty()) return;
+        stopListening(); // si el micrófono sigue abierto, pisa lo escrito y envía dos veces
         if (text.trim().equalsIgnoreCase("restaurar reglas")) {
             prefs().edit().remove("rules").apply();
             input.setText("");

@@ -122,9 +122,20 @@ final class Tools {
         try {
             return new org.json.JSONObject(json);
         } catch (org.json.JSONException e) {
-            Log.e("Tools", "Error parsing memory JSON", e);
-            return new org.json.JSONObject();
+            return fromText(json);
         }
+    }
+
+    /** Convierte la memoria guardada como texto ("- dato") al formato JSON. */
+    private static org.json.JSONObject fromText(String text) {
+        org.json.JSONObject obj = new org.json.JSONObject();
+        int n = 0;
+        for (String f : ("\n" + text).split("\n- ")) {
+            String fact = f.trim().replaceFirst("^\\d{13}: ", "");
+            if (fact.isEmpty()) continue;
+            try { obj.put("antiguo" + (n++), fact); } catch (org.json.JSONException ignored) {}
+        }
+        return obj;
     }
 
     static void saveMemoryObj(Context c, org.json.JSONObject obj) {
@@ -273,10 +284,6 @@ final class Tools {
             case "remember": {
                     String fact = a.getString("fact");
                 if (!ui.approve("¿Guardar en la memoria de Jarvis?\n\n" + fact)) return DENIED;
-                    // Guardar en SharedPreferences como cadena (compatibilidad)
-                    activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
-                        .putString("memory", memory(activity) + "- " + fact + "\n").apply();
-                    // También guardar en JSON para recall
                     org.json.JSONObject obj = memoryObj(activity);
                     obj.put(String.valueOf(System.currentTimeMillis()), fact);
                     saveMemoryObj(activity, obj);

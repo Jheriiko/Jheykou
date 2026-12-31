@@ -22,11 +22,14 @@ final class WebScreen extends WebView {
         void send(String text);
         void listenNow();
         void stopNow();
+        void typing();
+        void tap(int index);
+        void player();
         void open(String tab);
         boolean animations();
     }
 
-    static final String[] FILES = {"index.html", "estilo.css", "fondo.js", "app.js"};
+    static final String[] FILES = {"index.html", "estilo.css", "fondo.js", "app.js", "pagina.js"};
 
     /** Copia el diseño de fábrica. overwrite guarda antes los archivos actuales como .bak */
     static void install(Context c, File dir, boolean overwrite) {
@@ -53,9 +56,20 @@ final class WebScreen extends WebView {
         return s;
     }
 
+    private Actions owner;
+
+    /** Android lo llama cuando se abre el teclado sobre un campo de la página. */
+    @Override
+    public android.view.inputmethod.InputConnection onCreateInputConnection(android.view.inputmethod.EditorInfo info) {
+        android.view.inputmethod.InputConnection c = super.onCreateInputConnection(info);
+        if (c != null && owner != null) post(owner::typing);
+        return c;
+    }
+
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     WebScreen(Context c, File dir, final Actions actions) {
         super(c);
+        owner = actions;
         setBackgroundColor(0xFF0A0614);
         getSettings().setJavaScriptEnabled(true);
         getSettings().setAllowFileAccess(true);
@@ -67,6 +81,8 @@ final class WebScreen extends WebView {
             }
         });
         addJavascriptInterface(new Object() {
+            @JavascriptInterface public void tocar(int i) { post(() -> actions.tap(i)); }
+            @JavascriptInterface public void reproductor() { post(actions::player); }
             @JavascriptInterface public void lista() { post(actions::ready); }
             @JavascriptInterface public void enviar(String t) { post(() -> actions.send(t)); }
             @JavascriptInterface public void escuchar() { post(actions::listenNow); }
