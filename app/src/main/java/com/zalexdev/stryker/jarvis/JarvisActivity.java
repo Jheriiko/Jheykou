@@ -73,6 +73,41 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private android.app.Dialog fullScreenDialog;
     private int prevOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     static JarvisActivity activeInstance;
+    private boolean byVoice;
+
+    void stopFromButton() {
+        runOnUiThread(this::stop);
+    }
+
+    private void listenIfAsked(Intent i) {
+        if (i == null || !i.getBooleanExtra("listen", false)) return;
+        i.removeExtra("listen");
+        chat.postDelayed(this::listen, 400);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        listenIfAsked(i);
+    }
+
+    /** Conversación continua: vuelve a escuchar cuando termina de hablar. */
+    private void listenAgain() {
+        chat.postDelayed(() -> {
+            if (!byVoice || busy || !visible || isDestroyed()) return;
+            if (voice != null && voice.isSpeaking()) listenAgain();
+            else listen();
+        }, 800);
+    }
+
+    private void showHistory() {
+        String text = Extras.history(this);
+        new android.app.AlertDialog.Builder(this).setTitle("Historial de acciones")
+                .setMessage(text.isEmpty() ? "Sin acciones todavía." : text)
+                .setPositiveButton("Cerrar", null)
+                .setNeutralButton("Borrar", (d, w) -> Extras.clearHistory(this))
+                .show();
+    }
     private TextView status;
     private TextView stopChip;
     private ImageView action;
@@ -107,6 +142,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         tools = new Tools(this, this);
 
         buildUi();
+        listenIfAsked(getIntent());
 
         voice = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) voice.setLanguage(new Locale("es", "CO"));
@@ -222,7 +258,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         action.setPadding(dp(13), dp(13), dp(13), dp(13));
         action.setOnClickListener(v -> {
             if (input.getText().toString().trim().isEmpty()) listen();
-            else send(input.getText().toString());
+            else { byVoice = false; send(input.getText().toString()); };
         });
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(dp(50), dp(50));
         at.leftMargin = dp(8);
@@ -377,6 +413,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         LinearLayout list = column();
         toggle(list, "Voz al responder", "voice");
         toggle(list, "Animaciones", "animate");
+        toggle(list, "Conversación continua", "continuous");
+        toggle(list, "Botón flotante", "floating");
+        item(list, "Historial de acciones", "Ver", v -> showHistory());
         item(list, "Cuenta de Cloudflare y modelo", "Editar", v -> settings());
         item(list, "Permisos del teléfono", "Abrir",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
@@ -400,6 +439,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             ((TextView) v).setText(on ? "Sí" : "No");
             if ("animate".equals(key)) orb.colors(accent, second, on);
             if ("voice".equals(key) && !on && voice != null) voice.stop();
+            if ("floating".equals(key) && JarvisAccessibility.instance != null) JarvisAccessibility.instance.showButton(on);
         });
     }
 
@@ -578,9 +618,15 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         super.onActivityResult(request, result, data);
         if (request != VOICE) return;
         if (!busy) idle();
-        if (result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null) {
+            byVoice = false;
+            return;
+        }
         ArrayList<String> heard = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-        if (heard != null && !heard.isEmpty()) send(heard.get(0));
+        if (heard != null && !heard.isEmpty()) {
+            byVoice = true;
+            send(heard.get(0));
+        }
     }
 
     static final String DEFAULT_RULES = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
@@ -628,6 +674,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }
         final String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
         final String system = Tools.rules(this) + "\n"
+                + "Rutinas guardadas (si el usuario dice el nombre de una, haz sus pasos): " + Extras.routines(this) + "\n"
                 + "Lo que sabes del usuario:\n" + Tools.memory(this)
                 + (MemoryStore.getRecentChat(this, 15).isEmpty() ? "" : "\n\nHistorial reciente de chats anteriores:\n" + MemoryStore.getRecentChat(this, 15));
         input.setText("");
@@ -635,6 +682,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         bubble(text, true);
         busy = true;
         cancelled = false;
+        JarvisAccessibility.working(true);
         stopChip.setVisibility(View.VISIBLE);
         state("Pensando…");
         JarvisService.update(this, "Trabajando…");
@@ -646,7 +694,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 idle();
                 String next = queued.poll();
                 if (next != null && !isDestroyed()) send(next);
-                else JarvisService.stop(this);
+                else {
+                    JarvisService.stop(this);
+                    JarvisAccessibility.working(false);
+                    if (byVoice && !cancelled && prefs().getBoolean("continuous", true)) listenAgain();
+                }
             });
         });
     }
@@ -698,6 +750,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private void stop() {
         cancelled = true;
         queued.clear();
+        byVoice = false;
         agent.abort();
         if (voice != null) voice.stop();
         if (cancelCard != null) cancelCard.run();
@@ -732,6 +785,11 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             case "scroll": return "Desplazar";
             case "press": return "Botón del sistema";
             case "lock_screen": return "Bloquear pantalla";
+            case "wait_for": return "Esperar";
+            case "long_press": return "Mantener pulsado";
+            case "swipe": return "Deslizar";
+            case "routine": return "Rutina";
+            case "reminder": return "Recordatorio";
             case "remember": return "Recordar";
             default: return tool;
         }
@@ -763,7 +821,22 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             if (cmd.length() > 160) cmd = cmd.substring(0, 160) + "…";
             note("$ " + cmd, MUTED);
         }
+        String entry = null;
+        if (name.matches("open_app|open_screen|run_command|call|send_sms|tap|tap_id|type_text|long_press|swipe|scroll|press|lock_screen|torch|set_color|copy_text|routine|reminder|my_rules")) {
+            JarvisAccessibility a11y = JarvisAccessibility.instance;
+            String what = args.toString();
+            if (a11y != null && args.has("id")) {
+                what = a11y.describe(args.optInt("id"));
+                if ("type_text".equals(name)) what += " ← "
+                        + (a11y.isPassword(args.optInt("id")) ? "••••" : args.optString("text"));
+            }
+            entry = friendly(name) + ": " + Tools.hideCodes(what.length() > 200 ? what.substring(0, 200) : what);
+        }
         String result = tools.run(name, args);
+        if (entry != null) {
+            String r = String.valueOf(result);
+            Extras.log(this, entry + " → " + (r.length() > 80 ? r.substring(0, 80) : r));
+        }
         if ("run_command".equals(name) && result != null && !result.trim().isEmpty()) {
             String out = result.trim();
             if (out.length() > 350) out = out.substring(0, 350) + "…";
@@ -873,6 +946,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         cancelled = true;
         agent.abort();
         JarvisService.stop(this);
+        JarvisAccessibility.working(false);
+        activeInstance = null;
         if (waiting != null) waiting.countDown();
         if (voice != null) voice.shutdown();
         worker.shutdown();

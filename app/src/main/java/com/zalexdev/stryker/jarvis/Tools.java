@@ -46,6 +46,7 @@ final class Tools {
     interface Ui {
         boolean approve(String question);
         void leaveScreen();
+        boolean cancelled();
     }
 
     private static final String SCREENS = "wifi,lan,hs,arsenal,nuclei,geomac,metasploit,nmap,hid,"
@@ -99,6 +100,11 @@ final class Tools {
                 .put(tool("tap", "Toca en la app de atrás el elemento con ese texto", "text"))
                 .put(tool("press", "Botón del sistema. button: back o home", "button"))
                 .put(tool("lock_screen", "Bloquea la pantalla"))
+                .put(tool("wait_for", "Espera hasta 30 segundos a que aparezca un texto en la app de atrás y devuelve el mapa. Úsalo tras abrir o cambiar de pantalla", "text", "seconds"))
+                .put(tool("long_press", "Mantiene pulsado el elemento con ese ID del último read_screen", "id"))
+                .put(tool("swipe", "Desliza el dedo. direction: left, right, up o down", "direction"))
+                .put(tool("routine", "Rutinas: varias acciones con una frase. accion: guardar, ver o borrar. Deja vacío lo que no uses", "accion", "nombre", "pasos"))
+                .put(tool("reminder", "Avisos con notificación. accion: crear, ver o borrar (texto = ID). cuando: HH:mm en 24 horas o +minutos", "accion", "texto", "cuando"))
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
@@ -222,6 +228,25 @@ final class Tools {
                     JarvisAccessibility.instance.press("home".equals(a.getString("button")));
                     return "Hecho.";
                 case "lock_screen": return lock();
+                case "routine": return Extras.routine(activity, a.getString("accion"), a.optString("nombre"), a.optString("pasos"));
+                case "reminder": return Extras.reminder(activity, a.getString("accion"), a.optString("texto"), a.optString("cuando"));
+                case "wait_for":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    if (!share("el texto de la pantalla de atrás")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.waitFor(a.getString("text"), a.optInt("seconds", 10), ui::cancelled);
+                case "long_press": {
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    int id = a.getInt("id");
+                    if (!ui.approve("¿Mantener pulsado " + JarvisAccessibility.instance.describe(id) + "?")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.longPress(id);
+                }
+                case "swipe":
+                    if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
+                    if (!ui.approve("¿Deslizar en la app de atrás?")) return DENIED;
+                    ui.leaveScreen();
+                    return JarvisAccessibility.instance.swipe(a.getString("direction"));
                 case "open_in_panel": {
                 String p = a.optString("path", "").trim();
                 if (p.isEmpty()) return "Falta la ruta del archivo.";

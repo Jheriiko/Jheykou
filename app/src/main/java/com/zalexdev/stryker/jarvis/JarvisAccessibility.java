@@ -17,12 +17,16 @@ public class JarvisAccessibility extends AccessibilityService {
 
     static volatile JarvisAccessibility instance;
 
-    @Override protected void onServiceConnected() { instance = this; }
+    @Override protected void onServiceConnected() {
+        instance = this;
+        showButton(getSharedPreferences("jarvis", MODE_PRIVATE).getBoolean("floating", true));
+    }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
     @Override public void onInterrupt() {}
 
     @Override
     public void onDestroy() {
+        showButton(false);
         instance = null;
         super.onDestroy();
     }
@@ -207,6 +211,123 @@ public class JarvisAccessibility extends AccessibilityService {
                     && (end == s.length() || !Character.isLetterOrDigit(s.charAt(end)))) return 1;
         }
         return 0;
+    }
+
+    // --- Gestos y espera ---
+
+    private boolean gesture(float x1, float y1, float x2, float y2, long ms) {
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(x1, y1);
+        path.lineTo(x2, y2);
+        return dispatchGesture(new android.accessibilityservice.GestureDescription.Builder()
+                .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(path, 0, ms))
+                .build(), null, null);
+    }
+
+    synchronized String longPress(int id) {
+        Item item = item(id);
+        if (item == null) return STALE;
+        boolean ok = gesture(item.bounds.exactCenterX(), item.bounds.exactCenterY(),
+                item.bounds.exactCenterX(), item.bounds.exactCenterY(), 800);
+        items.clear();
+        return ok ? "Mantenido pulsado. Usa read_screen." : "No se pudo.";
+    }
+
+    /** direction es hacia dónde se mueve el dedo. */
+    synchronized String swipe(String direction) {
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        float w = m.widthPixels, h = m.heightPixels, x = w / 2, y = h / 2;
+        float dx = 0, dy = 0;
+        if ("left".equals(direction)) dx = -w * 0.35f;
+        else if ("right".equals(direction)) dx = w * 0.35f;
+        else if ("up".equals(direction)) dy = -h * 0.3f;
+        else if ("down".equals(direction)) dy = h * 0.3f;
+        else return "Usa left, right, up o down.";
+        items.clear();
+        return gesture(x - dx, y - dy, x + dx, y + dy, 300) ? "Deslizado. Usa read_screen." : "No se pudo.";
+    }
+
+    String waitFor(String text, int seconds, java.util.function.BooleanSupplier cancelled) {
+        String wanted = text.trim().toLowerCase(Locale.getDefault());
+        if (wanted.isEmpty()) return "Falta el texto.";
+        long end = System.currentTimeMillis() + Math.max(1, Math.min(30, seconds)) * 1000L;
+        while (!cancelled.getAsBoolean()) {
+            if (visible(getRootInActiveWindow(), wanted, 0)) return readScreen();
+            if (System.currentTimeMillis() >= end) return "No apareció «" + text + "».";
+            try { Thread.sleep(400); } catch (InterruptedException e) { break; }
+        }
+        return "Cancelado.";
+    }
+
+    private static boolean visible(AccessibilityNodeInfo n, String wanted, int depth) {
+        if (n == null || depth > 40 || n.isPassword()) return false;
+        if (n.isVisibleToUser()
+                && Math.max(match(n.getText(), wanted), match(n.getContentDescription(), wanted)) > 0) return true;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            if (visible(n.getChild(i), wanted, depth + 1)) return true;
+        }
+        return false;
+    }
+
+    // --- Botón flotante ---
+
+    private android.widget.TextView button;
+    private static volatile boolean working;
+
+    static void working(boolean on) {
+        working = on;
+        JarvisAccessibility s = instance;
+        if (s != null && s.button != null) s.button.post(s::paint);
+    }
+
+    private void paint() {
+        if (button == null) return;
+        button.setText(working ? "■" : "J");
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d.setColor(working ? 0xEEE0342B : 0xEEE91E8C);
+        button.setBackground(d);
+    }
+
+    void showButton(boolean on) {
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        if (!on) {
+            if (button != null) wm.removeView(button);
+            button = null;
+            return;
+        }
+        if (button != null) return;
+        int size = Math.round(52 * getResources().getDisplayMetrics().density);
+        android.view.WindowManager.LayoutParams at = new android.view.WindowManager.LayoutParams(size, size,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        at.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        at.y = size * 4;
+        button = new android.widget.TextView(this);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setTextColor(0xFFFFFFFF);
+        button.setTextSize(20);
+        final float[] down = new float[4];
+        button.setOnTouchListener((v, e) -> {
+            float dx = e.getRawX() - down[0], dy = e.getRawY() - down[1];
+            boolean moved = Math.abs(dx) + Math.abs(dy) > size / 3f;
+            if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                down[0] = e.getRawX(); down[1] = e.getRawY(); down[2] = at.x; down[3] = at.y;
+            } else if (e.getAction() == android.view.MotionEvent.ACTION_MOVE && moved) {
+                at.x = (int) (down[2] + dx); at.y = (int) (down[3] + dy);
+                wm.updateViewLayout(v, at);
+            } else if (e.getAction() == android.view.MotionEvent.ACTION_UP && !moved) {
+                JarvisActivity a = JarvisActivity.activeInstance;
+                if (working && a != null) a.stopFromButton();
+                else startActivity(new android.content.Intent(this, JarvisActivity.class)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra("listen", true));
+            }
+            return true;
+        });
+        paint();
+        wm.addView(button, at);
     }
 
     void press(boolean home) {
