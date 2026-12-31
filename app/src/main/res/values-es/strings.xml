@@ -1560,4 +1560,5 @@
     <string name="apps_search">Buscar aplicación</string>
     <string name="apps_pin_hint">Mantén pulsada una app para fijarla</string>
     <string name="dashboard_tile_jarvis">Jarvis</string>
+    <string name="dashboard_tile_whatsapp">WhatsApp</string>
 </resources>

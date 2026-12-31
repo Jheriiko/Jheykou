@@ -209,14 +209,38 @@ public class Dashboard extends Fragment {
                 if (activity != null) activity.runOnUiThread(() -> openFromPage(id));
             }
         }, "StrykerBridge");
+        if (column.findViewWithTag("wa_entry") == null && !pageHasWhatsApp(page)) {
+            com.google.android.material.button.MaterialButton entry =
+                    new com.google.android.material.button.MaterialButton(context);
+            entry.setTag("wa_entry");
+            entry.setText(R.string.dashboard_tile_whatsapp);
+            entry.setOnClickListener(v -> openWhatsApp());
+            column.addView(entry, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         column.addView(homePage, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         homePage.loadUrl(android.net.Uri.fromFile(page).toString());
     }
 
+    private static boolean pageHasWhatsApp(java.io.File page) {
+        try (java.util.Scanner in = new java.util.Scanner(page, "UTF-8")) {
+            String all = in.useDelimiter("\\A").hasNext() ? in.next() : "";
+            return all.contains("openTool('whatsapp')") || all.contains("openTool(\"whatsapp\")");
+        } catch (java.io.IOException e) {
+            return false;
+        }
+    }
+
+    private void openWhatsApp() {
+        startActivity(new Intent(context, com.zalexdev.stryker.jarvis.WhatsAppActivity.class));
+    }
+
     private void openFromPage(String id) {
         if (!isAdded()) return;
-        if ("jarvis".equals(id)) {
+        if ("whatsapp".equals(id)) {
+            openWhatsApp();
+        } else if ("jarvis".equals(id)) {
             startActivity(new Intent(context, com.zalexdev.stryker.jarvis.JarvisActivity.class));
         } else if ("apps".equals(id)) {
             showApps();
@@ -994,6 +1018,8 @@ public class Dashboard extends Fragment {
                 R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true,
                 () -> startActivity(new Intent(context, com.zalexdev.stryker.jarvis.JarvisActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
+        t.add(new Tool("whatsapp", R.string.dashboard_tile_whatsapp, R.drawable.ic_wa_card,
+                R.drawable.dashboard_tile_bg_teal, 0xFF00897B, true, this::openWhatsApp));
         t.add(new Tool("apps", R.string.dashboard_tile_apps, R.drawable.tune,
                 R.drawable.dashboard_tile_bg_blue, 0xFF1E88E5, true, this::showApps));
         return t;

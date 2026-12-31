@@ -327,8 +327,14 @@ final class WhatsApp {
         return false;
     }
 
-    private static String file(Context c, String name) {
-        try (FileInputStream in = new FileInputStream(new File(c.getNoBackupFilesDir(), "jarvis_" + name))) {
+    /** Los ajustes propios de WhatsApp; si no hay, los que ya estaban puestos en Jarvis. */
+    static String file(Context c, String name) {
+        String own = read(c, "wa_" + name);
+        return own.isEmpty() ? read(c, "jarvis_" + name) : own;
+    }
+
+    private static String read(Context c, String name) {
+        try (FileInputStream in = new FileInputStream(new File(c.getNoBackupFilesDir(), name))) {
             byte[] b = new byte[512];
             int n = in.read(b);
             return n <= 0 ? "" : new String(b, 0, n, StandardCharsets.UTF_8).trim();

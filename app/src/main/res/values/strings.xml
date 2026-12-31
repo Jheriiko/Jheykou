@@ -1567,4 +1567,5 @@ manager</string>
     <string name="apps_search">Search apps</string>
     <string name="apps_pin_hint">Hold an app to pin it</string>
     <string name="dashboard_tile_jarvis">Jarvis</string>
+    <string name="dashboard_tile_whatsapp">WhatsApp</string>
 </resources>
