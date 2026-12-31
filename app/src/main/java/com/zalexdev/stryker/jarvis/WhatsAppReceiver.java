@@ -30,11 +30,7 @@ public class WhatsAppReceiver extends BroadcastReceiver {
             }
             if (text.isEmpty()) return;
             try {
-                Intent fill = new Intent();
-                Bundle values = new Bundle();
-                for (RemoteInput input : d.inputs) values.putCharSequence(input.getResultKey(), text);
-                RemoteInput.addResultsToIntent(d.inputs, fill, values);
-                d.reply.send(c, 0, fill);
+                WhatsApp.send(c, d, text, WhatsApp.SEND.equals(intent.getAction()));
                 WhatsApp.log(c, d.chat, "enviado: " + text);
                 WhatsApp.cancel(c, id);
             } catch (Exception e) {

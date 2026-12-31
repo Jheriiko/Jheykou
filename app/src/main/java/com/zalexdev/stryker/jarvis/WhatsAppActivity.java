@@ -35,7 +35,8 @@ public class WhatsAppActivity extends Activity {
         list.removeAllViews();
         SharedPreferences p = WhatsApp.prefs(this);
         boolean paused = System.currentTimeMillis() < p.getLong("paused", 0);
-        toggle("Preparar borradores", "on");
+        toggle("Activar WhatsApp", "on");
+        toggle("Responder automáticamente", "auto");
         toggle("Grupos (solo si escriben tu nombre)", "groups");
         button(paused ? "Reanudar" : "Pausar 1 hora", v -> {
             p.edit().putLong("paused", paused ? 0 : System.currentTimeMillis() + 3600000).apply();

@@ -37,7 +37,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
-/** Borradores de WhatsApp. La IA solo redacta texto y nada se envía sin que toques el botón. */
+/** Respuestas de WhatsApp: borrador o envío automático. La IA solo redacta texto. */
 final class WhatsApp {
 
     static final String SEND = "enviar", EDIT = "editar", DROP = "descartar", INPUT = "texto";
@@ -56,13 +56,15 @@ final class WhatsApp {
     static final class Draft {
         PendingIntent reply;
         RemoteInput[] inputs;
-        String chat, text;
+        String chat, text, key;
     }
 
     static final Map<Integer, Draft> drafts = new HashMap<>();
     private static final Map<String, Long> lastMessage = new HashMap<>();
     private static final Map<String, Long> lastDraft = new HashMap<>();
     private static final Map<String, Long> quietUntil = new HashMap<>();
+    /** Lo último que envió Jarvis en cada chat, para no confundirlo con una respuesta tuya. */
+    private static final Map<String, String> sent = new HashMap<>();
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     static SharedPreferences prefs(Context c) {
@@ -102,6 +104,8 @@ final class WhatsApp {
             Bundle last = (Bundle) messages[messages.length - 1];
             // En MessagingStyle un mensaje sin remitente es tuyo.
             if (last.get("sender") == null && last.get("sender_person") == null) {
+                CharSequence own = last.getCharSequence("text");
+                if (own != null && own.toString().trim().equals(sent.get(key))) return;
                 quietUntil.put(key, System.currentTimeMillis() + QUIET);
                 cancel(c, key.hashCode());
                 return;
@@ -152,6 +156,16 @@ final class WhatsApp {
                         return;
                     }
                     d.text = answer;
+                    d.key = key;
+                    SharedPreferences now2 = prefs(c);
+                    // Sola solo si sigue activado, sin pausa y sin temas delicados en la respuesta.
+                    if (now2.getBoolean("auto", false) && System.currentTimeMillis() >= now2.getLong("paused", 0)
+                            && !DELICATE.matcher(answer).find()) {
+                        send(c, d, answer, true);
+                        log(c, d.chat, "respondido solo: " + answer);
+                        info(c, key.hashCode(), "Respondí a " + d.chat, answer);
+                        return;
+                    }
                     drafts.put(key.hashCode(), d);
                     show(c, key.hashCode(), d, message);
                 }
@@ -160,6 +174,16 @@ final class WhatsApp {
                 info(c, key.hashCode(), d.chat, "No pude redactar: " + e.getMessage());
             }
         });
+    }
+
+    /** Contesta desde la notificación original. */
+    static synchronized void send(Context c, Draft d, String text, boolean byJarvis) throws PendingIntent.CanceledException {
+        Intent fill = new Intent();
+        Bundle values = new Bundle();
+        for (RemoteInput input : d.inputs) values.putCharSequence(input.getResultKey(), text);
+        RemoteInput.addResultsToIntent(d.inputs, fill, values);
+        if (byJarvis && d.key != null) sent.put(d.key, text.trim());
+        d.reply.send(c, 0, fill);
     }
 
     private static boolean inSchedule(SharedPreferences p) {
