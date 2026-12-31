@@ -60,7 +60,7 @@ final class WhatsApp {
 
     /** Borrador pendiente: la respuesta nativa de la notificación original. */
     static final class Draft {
-        PendingIntent reply;
+        PendingIntent reply, open;
         RemoteInput[] inputs;
         String chat, text, key;
     }
@@ -117,6 +117,7 @@ final class WhatsApp {
         String shortcut = Build.VERSION.SDK_INT >= 26 ? n.getShortcutId() : null;
         String id = ChatStore.id(app + "|" + (shortcut != null ? shortcut : d.chat));
         d.key = id;
+        d.open = n.contentIntent;
         if (excluded(p, d.chat) || (group && !p.getBoolean("groups", false))) return;
         replies.put(id, d);
         if (!fresh) return;
@@ -153,6 +154,11 @@ final class WhatsApp {
         if (news.isEmpty()) return;
 
         ChatStore.set(c, id, "chat", d.chat);
+        ChatStore.set(c, id, "app", app);
+        if (shortcut != null && shortcut.matches("\\d{8,15}@s\\.whatsapp\\.net")) {
+            ChatStore.set(c, id, "phone", shortcut.substring(0, shortcut.indexOf('@')));
+        }
+        ChatStore.set(c, id, "unread", info.optInt("unread") + news.size());
         for (Bundle m : news) {
             String body = m.getCharSequence("text").toString();
             CharSequence who = m.getCharSequence("sender");
@@ -292,6 +298,18 @@ final class WhatsApp {
         cancel(c, id.hashCode());
         log(c, d.chat, "enviado: " + text);
         return null;
+    }
+
+    /** Abre exactamente ese chat mientras siga disponible su notificación. */
+    static synchronized boolean openChat(String id) {
+        Draft d = replies.get(id);
+        if (d == null || d.open == null) return false;
+        try {
+            d.open.send();
+            return true;
+        } catch (PendingIntent.CanceledException e) {
+            return false;
+        }
     }
 
     private static boolean sentRecently(Context c, String id, String text) {

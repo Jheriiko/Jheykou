@@ -56,7 +56,7 @@ public class WhatsAppActivity extends Activity {
         boolean on = p.getBoolean("on", false);
         boolean access = access();
 
-        TextView title = label("WhatsApp", 26, TEXT);
+        TextView title = label("Ajustes de WhatsApp", 24, TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         list.addView(title);
         list.addView(label(!access ? "Falta el permiso de notificaciones" : !on ? "Apagado"
@@ -67,9 +67,6 @@ public class WhatsAppActivity extends Activity {
             row("Dar acceso a las notificaciones", "Activa «Stryker WhatsApp y Jarvis»",
                     v -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
         }
-        row("Chats", ChatStore.list(this).size() + " guardados, uno por cliente",
-                v -> startActivity(new Intent(this, WhatsAppChatsActivity.class)));
-
         section("Respuestas");
         toggle("Activar WhatsApp", "on");
         toggle("Responder automáticamente", "auto");

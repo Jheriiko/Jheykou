@@ -233,7 +233,7 @@ public class Dashboard extends Fragment {
     }
 
     private void openWhatsApp() {
-        startActivity(new Intent(context, com.zalexdev.stryker.jarvis.WhatsAppActivity.class));
+        startActivity(new Intent(context, com.zalexdev.stryker.jarvis.WhatsAppChatsActivity.class));
     }
 
     private void openFromPage(String id) {
