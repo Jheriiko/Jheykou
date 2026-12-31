@@ -278,8 +278,17 @@
 
         <activity
             android:name=".jarvis.WhatsAppActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+            android:exported="true"
+            android:icon="@drawable/ic_wa_launcher"
+            android:label="@string/dashboard_tile_whatsapp"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.zalexdev.stryker.whatsapp"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".jarvis.WhatsAppChatsActivity"
