@@ -74,6 +74,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private int prevOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     static JarvisActivity activeInstance;
     private boolean byVoice;
+    private Runnable listenAgainTask;
 
     void stopFromButton() {
         runOnUiThread(this::stop);
@@ -93,11 +94,13 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     /** Conversación continua: vuelve a escuchar cuando termina de hablar. */
     private void listenAgain() {
-        chat.postDelayed(() -> {
+        if (listenAgainTask != null) chat.removeCallbacks(listenAgainTask);
+        listenAgainTask = () -> {
             if (!byVoice || busy || listening || !visible || isDestroyed()) return;
             if (voice != null && voice.isSpeaking()) listenAgain();
             else listen();
-        }, 800);
+        };
+        chat.postDelayed(listenAgainTask, 800);
     }
 
     private void showHistory() {
@@ -791,20 +794,27 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true));
     }
 
-    /** Al empezar a escribir se apaga el micrófono. */
+    /** Al empezar a escribir se apaga el micrófono, sin perder lo ya reconocido. */
     private void stopTyping() {
         if (!listening) return;
-        stopListening();
+        stopListening(false);
         if (!busy) idle();
     }
 
     private void stopListening() {
+        stopListening(true);
+    }
+
+    /** clearText en false conserva lo ya reconocido (p. ej. al tocar el campo para seguir escribiendo). */
+    private void stopListening(boolean clearText) {
         if (!listening) return;
         listening = false;
         byVoice = false;
         if (ears != null) ears.cancel();
-        input.setText("");
-        if (web != null) web.call("onParcial", "");
+        if (clearText) {
+            input.setText("");
+            if (web != null) web.call("onParcial", "");
+        }
         if (!busy) idle();
     }
 
@@ -812,7 +822,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
         if (request == VOICE && results.length > 0
-                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) listen();
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+                && visible && !isDestroyed()) listen();
     }
 
     static final String DEFAULT_RULES = "Eres Jarvis, el agente autónomo del usuario dentro de la app Jeykou (Stryker), "
@@ -1140,6 +1151,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onPause() {
         visible = false;
+        if (listenAgainTask != null) chat.removeCallbacks(listenAgainTask);
         stopListening();
         super.onPause();
     }
@@ -1147,6 +1159,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     @Override
     protected void onDestroy() {
         cancelled = true;
+        if (listenAgainTask != null) chat.removeCallbacks(listenAgainTask);
         agent.abort();
         JarvisService.stop(this);
         JarvisAccessibility.working(false);
