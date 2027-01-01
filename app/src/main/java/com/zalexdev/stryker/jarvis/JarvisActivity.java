@@ -1003,6 +1003,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         switch (tool) {
             case "gestor_ia": return "Gestor de IA";
             case "leer_web": return "Leer página";
+            case "tocar_web": return "Tocar botón";
             case "open_app": return "Abrir app";
             case "open_screen": return "Abrir pantalla";
             case "device_status": return "Estado del teléfono";
@@ -1642,6 +1643,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         return LectorWeb.leer(this, activeWebView);
     }
 
+    String tocarPanel(String texto) {
+        return LectorWeb.tocar(this, activeWebView, texto);
+    }
+
     public void showWebInPanel(String url) {
         runOnUiThread(() -> {
             forcedWeb = url;
@@ -1699,8 +1704,19 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         activeWebView.getSettings().setDomStorageEnabled(true);
         activeWebView.getSettings().setUseWideViewPort(true);
         activeWebView.getSettings().setLoadWithOverviewMode(true);
+        // Modo escritorio siempre
+        String version = activeWebView.getSettings().getUserAgentString().replaceAll("^.*Chrome/([0-9.]+).*$", "$1");
+        activeWebView.getSettings().setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + version + " Safari/537.36");
+        activeWebView.getSettings().setSupportZoom(true);
+        activeWebView.getSettings().setBuiltInZoomControls(true);
+        activeWebView.getSettings().setDisplayZoomControls(false);
         activeWebView.setWebChromeClient(new android.webkit.WebChromeClient());
         activeWebView.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public void onPageFinished(android.webkit.WebView v, String u) {
+                v.evaluateJavascript("(function(){var m=document.querySelector('meta[name=viewport]');"
+                        + "if(!m){m=document.createElement('meta');m.name='viewport';document.head.appendChild(m)}"
+                        + "m.content='width=1280'})()", null);
+            }
             @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
                 String scheme = r.getUrl().getScheme();
                 if (!("http".equals(scheme) || "https".equals(scheme))) return true;
