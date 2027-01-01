@@ -120,7 +120,7 @@ final class AiProvider {
         return all.toByteArray();
     }
 
-    private static String http(String url, String token, JSONObject body) throws Exception {
+    static String http(String url, String token, JSONObject body) throws Exception {
         if (!url.startsWith("https://") && !url.startsWith("http://127.0.0.1") && !url.startsWith("http://localhost")) throw new IOException("La URL debe empezar por https:// (o http://localhost / 127.0.0.1)");
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         try {
