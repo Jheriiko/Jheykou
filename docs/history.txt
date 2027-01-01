@@ -1,0 +1,1 @@
+Audio prueba creada: /tmp/prueba.mp3 con comando edge-tts -v es-CO-GonzaloNeural -t "Hola Arlés, ya estoy usando mi nueva voz masculina." --write-media

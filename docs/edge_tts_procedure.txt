@@ -1,0 +1,4 @@
+Procedimiento para usar voice es-CO-GonzaloNeural con edge-tts:
+Ruta del ejecutable: /usr/local/bin/edge-tts
+Comando ejemplo: edge-tts -v es-CO-GonzaloNeural -t "Hola mundo" -o output.mp3
+Resultado: genera archivo de audio con voz masculina en español. Guardar este comando como referencia para futuros usos.

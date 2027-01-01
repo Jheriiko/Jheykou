@@ -1,0 +1,1 @@
+Modificado Voz.java: limpieza de texto con VozClean, fijada voz es-CO-GonzaloNeural. Añadida clase VozClean con método cleanText para eliminar bloques de código, backticks, rutas y símbolos técnicos.
