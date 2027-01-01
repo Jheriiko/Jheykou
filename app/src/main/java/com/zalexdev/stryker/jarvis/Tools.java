@@ -110,6 +110,7 @@ final class Tools {
                 .put(tool("leer_web", "Lee botones y texto de la página abierta con open_web, con las claves ocultas. No uses lynx ni w3m para esto"))
                 .put(tool("tocar_web", "Toca un botón o enlace de la página abierta con open_web, por su texto exacto. No paga ni borra. Las contraseñas y captchas las pone el dueño", "texto"))
                 .put(tool("crear_clave", "Con console.groq.com/keys abierto y la sesión iniciada, crea la clave de Groq y la guarda en los ajustes. Tú nunca ves la clave"))
+                .put(tool("traer_descarga", "Copia un archivo de la carpeta Descargas del teléfono a /host/. Úsala antes de ejecutar un script descargado. nombre: nombre exacto", "nombre"))
                 .put(tool("gestor_ia", "Cuentas y modelos de IA. accion: estado (ver cuáles sirven) o actualizar (buscar y probar modelos)", "accion"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
@@ -193,6 +194,19 @@ final class Tools {
                 if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
                 if (!ui.approve("¿Crear una clave de Groq y guardarla?")) return DENIED;
                 return JarvisActivity.activeInstance.crearClavePanel();
+            case "traer_descarga": {
+                String nombre = new java.io.File(a.getString("nombre").trim()).getName();
+                if (!ui.approve("¿Copiar «" + nombre + "» de Descargas a Stryker?")) return DENIED;
+                java.io.File origen = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(
+                        android.os.Environment.DIRECTORY_DOWNLOADS), nombre);
+                if (!origen.isFile()) return "No encontré " + nombre + " en Descargas.";
+                try (java.io.InputStream in = new java.io.FileInputStream(origen);
+                     java.io.OutputStream out = new java.io.FileOutputStream(new java.io.File("/sdcard/Stryker", nombre))) {
+                    byte[] buf = new byte[8192];
+                    for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                }
+                return "Copiado a /host/" + nombre;
+            }
             case "gestor_ia": return "actualizar".equals(a.optString("accion")) ? Gestor.actualizar(activity) : Gestor.estado(activity);
             case "set_voice": return Voz.set(activity, a.optString("motor"), a.optString("voz"), a.optString("paquete"));
             case "set_bg_output": { boolean on = "on".equalsIgnoreCase(a.optString("estado", "on").trim()); activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().putBoolean("bg_output", on).apply(); return on ? "Salida en segundo plano ACTIVADA." : "Salida en segundo plano OCULTA."; }

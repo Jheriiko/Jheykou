@@ -1709,9 +1709,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         activeWebView.getSettings().setDomStorageEnabled(true);
         activeWebView.getSettings().setUseWideViewPort(true);
         activeWebView.getSettings().setLoadWithOverviewMode(true);
-        // Modo escritorio siempre
-        String version = activeWebView.getSettings().getUserAgentString().replaceAll("^.*Chrome/([0-9.]+).*$", "$1");
-        activeWebView.getSettings().setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + version + " Safari/537.36");
+        // Solo vista ancha: fingir ser un PC hace fallar la verificación de Cloudflare
         activeWebView.getSettings().setSupportZoom(true);
         activeWebView.getSettings().setBuiltInZoomControls(true);
         activeWebView.getSettings().setDisplayZoomControls(false);
