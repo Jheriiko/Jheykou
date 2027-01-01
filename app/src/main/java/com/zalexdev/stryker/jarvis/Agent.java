@@ -23,7 +23,7 @@ final class Agent {
         String pending();
     }
 
-    private static final int MAX_RESULT = 4000;
+    private static final int MAX_RESULT = 12000;
 
     private final JSONArray history = new JSONArray();
     private volatile HttpURLConnection current;
@@ -42,7 +42,7 @@ final class Agent {
     void ask(Host host, String account, String token, String model, String system, String text) {
         try {
             // Conserva la charla corta para no gastar la cuota diaria.
-            while (history.length() > 24) history.remove(0);
+            while (history.length() > 40) history.remove(0);
             while (history.length() > 0 && !"user".equals(history.getJSONObject(0).optString("role"))) {
                 history.remove(0);
             }
@@ -53,10 +53,10 @@ final class Agent {
                 }
                 shrink();
                 JSONArray messages = new JSONArray();
-                messages.put(new JSONObject().put("role", "system").put("content", system));
+                messages.put(new JSONObject().put("role", "system").put("content", system + CodeTools.RULES));
                 for (int i = 0; i < history.length(); i++) messages.put(history.get(i));
                 JSONObject body = new JSONObject().put("model", model).put("messages", messages)
-                        .put("tools", Tools.schema()).put("max_tokens", 3000);
+                        .put("tools", CodeTools.addTo(Tools.schema())).put("max_tokens", 6000);
 
                 JSONObject choice = post(host, account, token, body).getJSONArray("choices").getJSONObject(0);
                 JSONObject reply = choice.getJSONObject("message");
@@ -96,14 +96,16 @@ final class Agent {
                         host.step(name);
                         String raw = function.optString("arguments", "{}");
                         try {
-                            result = host.runTool(name, new JSONObject(raw.isEmpty() ? "{}" : raw));
+                            JSONObject args = new JSONObject(raw.isEmpty() ? "{}" : raw);
+                            result = CodeTools.run(host, name, args);
+                            if (result == null) result = host.runTool(name, args);
                         } catch (JSONException e) {
                             result = "Error: argumentos no válidos.";
                         }
                     }
                     // Se conserva el principio y sobre todo el final, donde salen los errores.
                     if (result.length() > MAX_RESULT) {
-                        result = result.substring(0, 1000) + "\n…\n" + result.substring(result.length() - 3000);
+                        result = result.substring(0, 3000) + "\n…\n" + result.substring(result.length() - 9000);
                     }
                     history.put(new JSONObject().put("role", "tool")
                             .put("tool_call_id", call.optString("id")).put("content", result));
@@ -134,8 +136,8 @@ final class Agent {
         for (int i = 0; i < history.length() - 8; i++) {
             JSONObject m = history.getJSONObject(i);
             String content = m.optString("content", "");
-            if ("tool".equals(m.optString("role")) && content.length() > 300) {
-                m.put("content", content.substring(0, 300) + "…");
+            if ("tool".equals(m.optString("role")) && content.length() > 1500) {
+                m.put("content", content.substring(0, 1500) + "…");
             }
         }
     }
