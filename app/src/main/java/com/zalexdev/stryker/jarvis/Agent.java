@@ -41,6 +41,7 @@ final class Agent {
 
     void ask(Host host, String account, String token, String model, String system, String text) {
         try {
+            if (Failover.command(host, text)) return;
             // Conserva la charla corta para no gastar la cuota diaria.
             while (history.length() > 40) history.remove(0);
             while (history.length() > 0 && !"user".equals(history.getJSONObject(0).optString("role"))) {
@@ -58,7 +59,7 @@ final class Agent {
                 JSONObject body = new JSONObject().put("model", model).put("messages", messages)
                         .put("tools", CodeTools.addTo(Tools.schema())).put("max_tokens", 6000);
 
-                JSONObject choice = post(host, account, token, body).getJSONArray("choices").getJSONObject(0);
+                JSONObject choice = Failover.call(this, host, account, token, model, body).getJSONArray("choices").getJSONObject(0);
                 JSONObject reply = choice.getJSONObject("message");
                 rejected = 0;
                 if (host.cancelled()) {
@@ -151,8 +152,8 @@ final class Agent {
         }
     }
 
-    private JSONObject post(Host host, String account, String token, JSONObject body) throws Exception {
-        URL url = new URL(account.trim().startsWith("http") ? account.trim() : "https://api.cloudflare.com/client/v4/accounts/" + account.trim() + "/ai/v1/chat/completions");
+    JSONObject post(Host host, String address, String token, JSONObject body) throws Exception {
+        URL url = new URL(address);
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         current = c;
         try {
