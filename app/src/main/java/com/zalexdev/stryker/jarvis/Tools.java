@@ -108,7 +108,8 @@ final class Tools {
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
-            .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
+            .put(tool("open_auth", "Abre el asistente web con sesion persistente para iniciar sesion, resolver captchas/2FA o sacar tokens/API keys de proveedores IA o cualquier pagina (Facebook, Cloudflare, NVIDIA, etc.). provider: 0=Cloudflare, 1=Gemini, 2=OpenAI, 3=Anthropic, 4=Groq, 5=OpenRouter, 6=DeepSeek, 7=Mistral, 8=NVIDIA, 9=Cerebras, 10=xAI, 11=HuggingFace. Deja url vacio si usas provider.", "url", "provider"))
+        .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
             .put(tool("play_youtube", "Busca en YouTube una canción o video y lo reproduce en el panel. Úsala siempre que el usuario pida poner, buscar o reproducir música o videos; no uses run_command para eso. busqueda: artista y título", "busqueda"))
             .put(tool("player_window", "Cambia el reproductor. orden: grande, pequeno, completo (todo el ancho), ancho N (220 a 400), alto N (110 a 500), mover X Y (mover 0 0 es arriba, mover 0 500 es abajo), flotar, anclar (volver al chat), cerrar", "orden"));
     }
