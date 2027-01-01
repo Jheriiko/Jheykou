@@ -706,17 +706,32 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     }
 
     private void settings() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(box);
         EditText account = field(box, "Account ID de Cloudflare", load("account"));
         EditText token = field(box, "Token de Cloudflare (Workers AI)", load("token"));
         token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText model = field(box, "Modelo", load("model").isEmpty() ? DEFAULT_MODEL : load("model"));
-        new AlertDialog.Builder(this).setTitle("Ajustes de Jarvis").setView(box)
+        EditText rules = field(box, "Personalidad y reglas (editable)", Tools.rules(this));
+        rules.setSingleLine(false);
+        rules.setMinLines(6);
+        rules.setMaxLines(12);
+        rules.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        new AlertDialog.Builder(this).setTitle("Ajustes de Jarvis").setView(scroll)
                 .setPositiveButton("Guardar", (d, w) -> {
                     save("account", account.getText().toString());
                     save("token", token.getText().toString());
                     save("model", model.getText().toString());
+                    String r = rules.getText().toString().trim();
+                    if (r.isEmpty()) prefs().edit().remove("rules").apply();
+                    else prefs().edit().putString("rules", r).apply();
+                    android.widget.Toast.makeText(this, "Ajustes guardados", android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNeutralButton("Restaurar base", (d, w) -> {
+                    prefs().edit().remove("rules").apply();
+                    android.widget.Toast.makeText(this, "Reglas base restauradas", android.widget.Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancelar", null).show();
     }
