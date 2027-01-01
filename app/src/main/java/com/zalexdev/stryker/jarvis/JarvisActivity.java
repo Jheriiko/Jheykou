@@ -48,6 +48,32 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private static final String DEFAULT_MODEL = "@cf/openai/gpt-oss-120b";
 
     private final Agent agent = new Agent();
+    private Fondo fondo;
+
+    /** «en segundo plano: …» y «detener fondo». Devuelve true si el mensaje era para el fondo. */
+    private boolean paraElFondo(String text) {
+        String t = text.trim();
+        boolean parar = t.equalsIgnoreCase("detener fondo");
+        if (!parar && !t.toLowerCase().startsWith("en segundo plano")) return false;
+        input.setText("");
+        show(0);
+        bubble(t, true);
+        if (fondo == null) fondo = new Fondo(this, s -> note(s, MUTED));
+        String tarea = parar ? "" : t.substring("en segundo plano".length()).replaceFirst("^[\\s:,]+", "");
+        if (parar) {
+            fondo.detener();
+            note("Tarea de fondo detenida.", MUTED);
+        } else if (tarea.isEmpty()) {
+            note("Escribe: en segundo plano: y la tarea.", MUTED);
+        } else if (fondo.ocupado()) {
+            note("Ya hay una tarea en segundo plano. Espera o escribe: detener fondo.", MUTED);
+        } else {
+            String model = load("model").isEmpty() ? DEFAULT_MODEL : load("model");
+            fondo.iniciar(load("account"), load("token"), model, Tools.rules(this), tarea);
+            note("Tarea iniciada en segundo plano. Puedes seguir chateando.", MUTED);
+        }
+        return true;
+    }
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private volatile boolean cancelled;
     private volatile boolean busy;
@@ -945,6 +971,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             loadWeb();
             return;
         }
+        if (paraElFondo(text)) return;
         if (busy) {
             queued.add(text);
             input.setText("");
@@ -1258,6 +1285,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     protected void onDestroy() {
         cancelled = true;
         agent.abort();
+        if (fondo != null) fondo.detener();
         JarvisService.stop(this);
         JarvisAccessibility.working(false);
         activeInstance = null;
