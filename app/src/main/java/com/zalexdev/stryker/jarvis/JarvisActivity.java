@@ -710,6 +710,14 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(box);
+        AiProvider.Config aiCfg = AiProvider.load(this, "jarvis_");
+        android.widget.Spinner provider = new android.widget.Spinner(this);
+        android.widget.ArrayAdapter<String> pad = new android.widget.ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, AiProvider.NAMES);
+        provider.setAdapter(pad);
+        provider.setSelection(Math.max(0, Math.min(aiCfg.provider, AiProvider.NAMES.length - 1)));
+        box.addView(provider);
+        EditText base = field(box, "URL base (opcional / local / Custom)", aiCfg.base);
         EditText account = field(box, "Account ID de Cloudflare", load("account"));
         EditText token = field(box, "Token de Cloudflare (Workers AI)", load("token"));
         token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -724,6 +732,12 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     save("account", account.getText().toString());
                     save("token", token.getText().toString());
                     save("model", model.getText().toString());
+                    aiCfg.provider = provider.getSelectedItemPosition();
+                    aiCfg.base = base.getText().toString().trim();
+                    aiCfg.account = account.getText().toString().trim();
+                    aiCfg.token = token.getText().toString().trim();
+                    aiCfg.model = model.getText().toString().trim();
+                    AiProvider.save(this, "jarvis_", aiCfg);
                     String r = rules.getText().toString().trim();
                     if (r.isEmpty()) prefs().edit().remove("rules").apply();
                     else prefs().edit().putString("rules", r).apply();

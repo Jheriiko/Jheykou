@@ -150,7 +150,46 @@ final class Agent {
     }
 
     private JSONObject post(Host host, String account, String token, JSONObject body) throws Exception {
-        URL url = new URL(account.trim().startsWith("http") ? account.trim() : "https://api.cloudflare.com/client/v4/accounts/" + account.trim() + "/ai/v1/chat/completions");
+        android.content.Context ctx = (host instanceof android.content.Context) ? (android.content.Context) host : null;
+        if (ctx != null) {
+            AiProvider.Config primary = AiProvider.load(ctx, "jarvis_");
+            if (primary.token == null || primary.token.isEmpty()) primary.token = token;
+            if (primary.account == null || primary.account.isEmpty()) primary.account = account;
+            if (primary.model == null || primary.model.isEmpty()) primary.model = body.optString("model", "");
+            java.util.List<AiProvider.Config> list = new java.util.ArrayList<>();
+            list.add(primary);
+            org.json.JSONArray extra = Failover.loadProfiles(ctx);
+            for (int i = 0; i < extra.length(); i++) {
+                org.json.JSONObject obj = extra.optJSONObject(i);
+                if (obj == null) continue;
+                AiProvider.Config c = new AiProvider.Config();
+                c.provider = obj.optInt("provider", 0);
+                c.account = obj.optString("account", "");
+                c.base = obj.optString("base", "");
+                c.token = obj.optString("token", "");
+                c.model = obj.optString("model", "");
+                if (!c.token.isEmpty() || c.provider == AiProvider.CUSTOM) list.add(c);
+            }
+            Exception last = null;
+            for (AiProvider.Config cfg : list) {
+                try {
+                    String bUrl = AiProvider.base(cfg.provider, cfg.account, cfg.base) + "/chat/completions";
+                    JSONObject reqBody = new JSONObject(body.toString());
+                    if (cfg.model != null && !cfg.model.isEmpty()) reqBody.put("model", cfg.model);
+                    return postUrl(host, bUrl, cfg.token, reqBody);
+                } catch (Exception e) {
+                    last = e;
+                    if (host.cancelled()) throw e;
+                }
+            }
+            if (last != null) throw last;
+        }
+        String fallbackUrl = account.trim().startsWith("http") ? account.trim() : "https://api.cloudflare.com/client/v4/accounts/" + account.trim() + "/ai/v1/chat/completions";
+        return postUrl(host, fallbackUrl, token, body);
+    }
+
+    private JSONObject postUrl(Host host, String rawUrl, String token, JSONObject body) throws Exception {
+        URL url = new URL(rawUrl);
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         current = c;
         try {
