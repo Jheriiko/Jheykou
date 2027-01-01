@@ -104,7 +104,7 @@ final class Voz {
                 out.delete();
                 String cleaned = VozClean.cleanText(text);
         Files.write(new File(d, "texto.txt").toPath(), cleaned.getBytes(StandardCharsets.UTF_8));
-                String voice = "es-CO-GonzaloNeural";
+                String voice = cfg.optString("voz", "es-CO-GonzaloNeural");
                 if (!voice.matches("[A-Za-z-]+")) voice = "es-CO-SalomeNeural";
                 // El comando propio vive dentro de Debian, donde otras apps no pueden cambiarlo.
                 String command = "comando".equals(engine)
