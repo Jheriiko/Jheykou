@@ -275,6 +275,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".jarvis.ProviderAuthActivity" android:exported="false" />
 
         <activity
             android:name=".jarvis.WhatsAppActivity"

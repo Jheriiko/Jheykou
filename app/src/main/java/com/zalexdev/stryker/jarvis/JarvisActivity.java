@@ -717,6 +717,14 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         provider.setAdapter(pad);
         provider.setSelection(Math.max(0, Math.min(aiCfg.provider, AiProvider.NAMES.length - 1)));
         box.addView(provider);
+        android.widget.Button btnAuth = new android.widget.Button(this);
+        btnAuth.setText("Login / Capturar token");
+        btnAuth.setOnClickListener(v -> {
+            android.content.Intent it = new android.content.Intent(this, ProviderAuthActivity.class);
+            it.putExtra("provider", provider.getSelectedItemPosition());
+            startActivity(it);
+        });
+        box.addView(btnAuth);
         EditText base = field(box, "URL base (opcional / local / Custom)", aiCfg.base);
         EditText account = field(box, "Account ID de Cloudflare", load("account"));
         EditText token = field(box, "Token de Cloudflare (Workers AI)", load("token"));

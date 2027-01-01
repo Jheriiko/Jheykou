@@ -274,6 +274,18 @@ final class Tools {
                 return "Orden enviada al reproductor. Si no hay nada abierto en el panel, no cambia nada.";
             }
             case "my_rules": return editRules(a.getString("accion"), a.optString("buscar", ""), a.optString("texto", ""));
+            case "open_auth": {
+                String url = a.optString("url", "").trim();
+                int prov = a.optInt("provider", 8);
+                android.content.Intent it = new android.content.Intent(activity, ProviderAuthActivity.class);
+                if (!url.isEmpty()) {
+                    if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
+                    it.putExtra("url", url);
+                }
+                it.putExtra("provider", prov);
+                activity.startActivity(it);
+                return "Abriendo asistente web con sesion persistente" + (url.isEmpty() ? " (proveedor " + prov + ")" : ": " + url);
+            }
             case "open_web": {
                 String url = a.getString("url").trim();
                 if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
