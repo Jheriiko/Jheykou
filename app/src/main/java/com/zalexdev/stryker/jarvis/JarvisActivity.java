@@ -1002,6 +1002,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private static String friendly(String tool) {
         switch (tool) {
             case "gestor_ia": return "Gestor de IA";
+            case "leer_web": return "Leer página";
             case "open_app": return "Abrir app";
             case "open_screen": return "Abrir pantalla";
             case "device_status": return "Estado del teléfono";
@@ -1636,6 +1637,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     }
 
     private String forcedWeb;
+
+    String leerPanel() {
+        return LectorWeb.leer(this, activeWebView);
+    }
 
     public void showWebInPanel(String url) {
         runOnUiThread(() -> {

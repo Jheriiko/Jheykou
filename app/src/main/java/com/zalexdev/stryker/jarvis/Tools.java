@@ -107,6 +107,7 @@ final class Tools {
                 .put(tool("routine", "Rutinas: varias acciones con una frase. accion: guardar, ver o borrar. Deja vacío lo que no uses", "accion", "nombre", "pasos"))
                 .put(tool("reminder", "Avisos con notificación. accion: crear, ver o borrar (texto = ID). cuando: HH:mm en 24 horas o +minutos", "accion", "texto", "cuando"))
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
+                .put(tool("leer_web", "Lee botones y texto de la página abierta con open_web, con las claves ocultas. No uses lynx ni w3m para esto"))
                 .put(tool("gestor_ia", "Cuentas y modelos de IA. accion: estado (ver cuáles sirven) o actualizar (buscar y probar modelos)", "accion"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
@@ -178,6 +179,10 @@ final class Tools {
                 case "device_status": return status();
                 case "vm": return vm(a.getString("action"));
                 case "run_command": return command(a.getString("command"));
+            case "leer_web":
+                if (JarvisActivity.activeInstance == null) return "La interfaz de Jarvis no está abierta.";
+                if (!ui.approve("¿Leer la página del panel y enviarla al modelo de IA?")) return DENIED;
+                return JarvisActivity.activeInstance.leerPanel();
             case "gestor_ia": return "actualizar".equals(a.optString("accion")) ? Gestor.actualizar(activity) : Gestor.estado(activity);
             case "set_voice": return Voz.set(activity, a.optString("motor"), a.optString("voz"), a.optString("paquete"));
             case "set_bg_output": { boolean on = "on".equalsIgnoreCase(a.optString("estado", "on").trim()); activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().putBoolean("bg_output", on).apply(); return on ? "Salida en segundo plano ACTIVADA." : "Salida en segundo plano OCULTA."; }
