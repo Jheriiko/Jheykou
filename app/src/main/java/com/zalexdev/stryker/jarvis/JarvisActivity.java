@@ -1035,7 +1035,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }
     }
 
-    @Override @Override public void progress(String line) {
+    @Override public void progress(String line) {
         runOnUiThread(() -> {
             try {
                 if (status != null) {

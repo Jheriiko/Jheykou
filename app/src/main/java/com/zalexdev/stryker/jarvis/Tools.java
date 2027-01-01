@@ -435,16 +435,20 @@ final class Tools {
         if (guest.statusBlocking() != GuestEngine.State.READY) return "La máquina virtual no está iniciada.";
         boolean showLive = activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("bg_output", true);
         StringBuilder sb = new StringBuilder();
-        try (com.zalexdev.stryker.engine.GuestExec.Session sess = guest.openStream("{ " + command + "\n} 2>&1; echo \"[código $?]\"")) {
+        com.zalexdev.stryker.engine.GuestExec.Session sess = null;
+        try {
+            sess = guest.openStream("{ " + command + "\n} 2>&1; echo \"[código $?]\"");
             java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(sess.input));
             String line;
             while ((line = br.readLine()) != null) {
-                if (ui.cancelled()) { try { sess.close(); } catch (Exception ignored) {} sb.append("\n[Cancelado]"); break; }
+                if (ui.cancelled()) { sb.append("\n[Cancelado]"); break; }
                 sb.append(line).append("\n");
                 if (showLive) ui.progress(line);
             }
         } catch (Exception e) {
             return "Error ejecutando comando: " + e.getMessage();
+        } finally {
+            if (sess != null) { try { sess.close(); } catch (Exception ignored) {} }
         }
         String out = sb.toString().trim();
         return out.isEmpty() ? "(sin salida)" : out;
