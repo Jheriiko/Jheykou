@@ -47,6 +47,7 @@ final class Tools {
         boolean approve(String question);
         void leaveScreen();
         boolean cancelled();
+        default void progress(String line) {}
     }
 
     private static final String SCREENS = "wifi,lan,hs,arsenal,nuclei,geomac,metasploit,nmap,hid,"
@@ -108,6 +109,7 @@ final class Tools {
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
+            .put(tool("set_bg_output", "Activa o desactiva mostrar en vivo lo que se ejecuta en segundo plano (run_command). estado: on u off.", "estado"))
             .put(tool("open_auth", "Abre el asistente web con sesion persistente para iniciar sesion, resolver captchas/2FA o sacar tokens/API keys de proveedores IA o cualquier pagina (Facebook, Cloudflare, NVIDIA, etc.). provider: 0=Cloudflare, 1=Gemini, 2=OpenAI, 3=Anthropic, 4=Groq, 5=OpenRouter, 6=DeepSeek, 7=Mistral, 8=NVIDIA, 9=Cerebras, 10=xAI, 11=HuggingFace. Deja url vacio si usas provider.", "url", "provider"))
         .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
             .put(tool("play_youtube", "Busca en YouTube una canción o video y lo reproduce en el panel. Úsala siempre que el usuario pida poner, buscar o reproducir música o videos; no uses run_command para eso. busqueda: artista y título", "busqueda"))
@@ -174,6 +176,7 @@ final class Tools {
                 case "device_status": return status();
                 case "vm": return vm(a.getString("action"));
                 case "run_command": return command(a.getString("command"));
+            case "set_bg_output": { boolean on = "on".equalsIgnoreCase(a.optString("estado", "on").trim()); activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().putBoolean("bg_output", on).apply(); return on ? "Salida en segundo plano ACTIVADA." : "Salida en segundo plano OCULTA."; }
                 case "set_color": return setColor(a.getString("target"), a.getString("color"));
                 case "torch": return torch("on".equals(a.getString("state")));
                 case "vibrate":
@@ -430,7 +433,20 @@ final class Tools {
         if (!ui.approve("¿Ejecutar este comando en Linux?\n\n" + command)) return DENIED;
         GuestEngine guest = new Core(activity).guest();
         if (guest.statusBlocking() != GuestEngine.State.READY) return "La máquina virtual no está iniciada.";
-        String out = String.join("\n", guest.exec("{ " + command + "\n} 2>&1; echo \"[código $?]\""));
+        boolean showLive = activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).getBoolean("bg_output", true);
+        StringBuilder sb = new StringBuilder();
+        try (com.zalexdev.stryker.engine.GuestExec.Session sess = guest.openStream("{ " + command + "\n} 2>&1; echo \"[código $?]\"")) {
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(sess.input));
+            String line;
+            while ((line = br.readLine()) != null) {
+                if (ui.cancelled()) { try { sess.close(); } catch (Exception ignored) {} sb.append("\n[Cancelado]"); break; }
+                sb.append(line).append("\n");
+                if (showLive) ui.progress(line);
+            }
+        } catch (Exception e) {
+            return "Error ejecutando comando: " + e.getMessage();
+        }
+        String out = sb.toString().trim();
         return out.isEmpty() ? "(sin salida)" : out;
     }
 

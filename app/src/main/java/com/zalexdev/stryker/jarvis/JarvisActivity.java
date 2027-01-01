@@ -1035,7 +1035,19 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }
     }
 
-    @Override public boolean cancelled() { return cancelled; }
+    @Override @Override public void progress(String line) {
+        runOnUiThread(() -> {
+            try {
+                if (status != null) {
+                    String t = line == null ? "" : line.trim();
+                    if (t.length() > 90) t = t.substring(0, 90) + "...";
+                    if (!t.isEmpty()) status.setText(t);
+                }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    public boolean cancelled() { return cancelled; }
 
     @Override public String pending() { return queued.poll(); }
 
