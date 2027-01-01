@@ -735,8 +735,40 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         rules.setMinLines(6);
         rules.setMaxLines(12);
         rules.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        // Al elegir proveedor solo se ven los campos que le hacen falta
+        provider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
+                account.setVisibility(pos == AiProvider.CLOUDFLARE ? View.VISIBLE : View.GONE);
+                token.setHint("Token de " + AiProvider.NAMES[pos]);
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
+        // Al pegar una clave se reconoce el proveedor por su comienzo
+        token.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                int p = AiProvider.detect(s.toString().trim());
+                if (p < 0) return;
+                provider.setSelection(p);
+                base.setText("");
+                model.setText("");
+                model.setHint("Modelo (automático)");
+            }
+        });
+        final int principal = aiCfg.provider;
         new AlertDialog.Builder(this).setTitle("Ajustes de Jarvis").setView(scroll)
                 .setPositiveButton("Guardar", (d, w) -> {
+                    String nueva = token.getText().toString().trim();
+                    int detectado = AiProvider.detect(nueva);
+                    // Otro proveedor: se agrega como respaldo sin pisar la cuenta principal
+                    if (detectado >= 0 && detectado != principal) {
+                        agregarRespaldo(detectado, nueva);
+                        String reglas = rules.getText().toString().trim();
+                        if (reglas.isEmpty()) prefs().edit().remove("rules").apply();
+                        else prefs().edit().putString("rules", reglas).apply();
+                        return;
+                    }
                     save("account", account.getText().toString());
                     save("token", token.getText().toString());
                     save("model", model.getText().toString());
@@ -756,6 +788,27 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     android.widget.Toast.makeText(this, "Reglas base restauradas", android.widget.Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void agregarRespaldo(int proveedor, String clave) {
+        org.json.JSONArray antes = Failover.loadProfiles(this), despues = new org.json.JSONArray();
+        for (int i = 0; i < antes.length(); i++) {
+            org.json.JSONObject o = antes.optJSONObject(i);
+            if (o != null && o.optInt("provider") != proveedor) despues.put(o);
+        }
+        try {
+            despues.put(new org.json.JSONObject().put("provider", proveedor).put("token", clave)
+                    .put("base", "").put("model", "").put("account", "").put("enabled", true));
+        } catch (org.json.JSONException e) {
+            return;
+        }
+        Failover.saveProfiles(this, despues);
+        android.widget.Toast.makeText(this, "Guardada: " + AiProvider.NAMES[proveedor] + ". Probando modelos…",
+                android.widget.Toast.LENGTH_LONG).show();
+        new Thread(() -> {
+            String informe = Gestor.actualizar(getApplicationContext());
+            runOnUiThread(() -> note(informe, MUTED));
+        }).start();
     }
 
     private EditText field(LinearLayout box, String hint, String value) {
@@ -901,7 +954,8 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }
         final String account = load("account");
         final String token = load("token");
-        if (account.isEmpty() || token.isEmpty()) {
+        // Basta con una cuenta: la principal o cualquiera de respaldo
+        if (token.isEmpty() && Failover.loadProfiles(this).length() == 0) {
             settings();
             return;
         }

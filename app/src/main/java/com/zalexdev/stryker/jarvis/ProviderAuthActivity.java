@@ -157,7 +157,7 @@ public class ProviderAuthActivity extends Activity {
                 return;
             }
             try {
-                int idx = sp.getSelectedItemPosition();
+                int idx = AiProvider.detect(tok) >= 0 ? AiProvider.detect(tok) : sp.getSelectedItemPosition();
                 JSONArray profiles = Failover.loadProfiles(this);
                 JSONObject obj = new JSONObject();
                 obj.put("provider", idx);
