@@ -86,6 +86,9 @@ final class Voz {
     }
 
     static void say(Activity a, TextToSpeech normal, String text) {
+    // Limpieza automática del texto antes de enviarlo a cualquier motor TTS.
+    String cleaned = VozClean.cleanText(text);
+    text = cleaned;
         stop();
         if (normal != null) normal.stop();
         JSONObject cfg = config(a);
