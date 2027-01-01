@@ -386,7 +386,7 @@ final class WhatsApp {
             }
         }
         if (turn == null) throw new Exception("este chat no tiene mensajes");
-        return AiProvider.chat(AiProvider.load(c), turns);
+        return Failover.chatWithFailover(c, AiProvider.load(c), turns);
     }
 
     private static Notification.Builder builder(Context c) {

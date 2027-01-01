@@ -338,7 +338,7 @@ final class TelegramManager {
             }
         }
         if (turn == null) throw new Exception("este chat no tiene mensajes");
-        return AiProvider.chat(AiProvider.load(c, AiProvider.TELEGRAM), turns);
+        return Failover.chatWithFailover(c, AiProvider.load(c, AiProvider.TELEGRAM), turns);
     }
 
     /** Envía y guarda en el historial. Devuelve false si la cuenta no está conectada. */

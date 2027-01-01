@@ -25,13 +25,13 @@ final class AiProvider {
 
     static final String[] NAMES = {"Cloudflare Workers AI", "Google Gemini", "OpenAI", "Anthropic (Claude)", "Groq",
             "OpenRouter", "DeepSeek", "Mistral", "NVIDIA", "Cerebras", "xAI (Grok)", "Hugging Face",
-            "Otro (compatible con OpenAI)"};
+            "FreeLLMAPI", "FreeRoute", "freellmpool", "freelm", "OmniRoute", "llmbuffet", "Otro (compatible con OpenAI)"};
     private static final String[] BASES = {"", "https://generativelanguage.googleapis.com/v1beta/openai",
             "https://api.openai.com/v1", "https://api.anthropic.com/v1", "https://api.groq.com/openai/v1",
             "https://openrouter.ai/api/v1", "https://api.deepseek.com/v1", "https://api.mistral.ai/v1",
             "https://integrate.api.nvidia.com/v1", "https://api.cerebras.ai/v1", "https://api.x.ai/v1",
-            "https://router.huggingface.co/v1", ""};
-    static final int CLOUDFLARE = 0, CUSTOM = 12;
+            "https://router.huggingface.co/v1", "http://127.0.0.1:8000/v1", "http://127.0.0.1:8080/v1", "http://127.0.0.1:8001/v1", "http://127.0.0.1:8002/v1", "http://127.0.0.1:3000/v1", "http://127.0.0.1:8003/v1", ""};
+    static final int CLOUDFLARE = 0, CUSTOM = 18;
     static final String WHATSAPP = "wa_", TELEGRAM = "tg_";
     static final String CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-120b";
 
@@ -121,7 +121,7 @@ final class AiProvider {
     }
 
     private static String http(String url, String token, JSONObject body) throws Exception {
-        if (!url.startsWith("https://")) throw new IOException("La URL debe empezar por https://");
+        if (!url.startsWith("https://") && !url.startsWith("http://127.0.0.1") && !url.startsWith("http://localhost")) throw new IOException("La URL debe empezar por https:// (o http://localhost / 127.0.0.1)");
         HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
         try {
             h.setConnectTimeout(20000);
