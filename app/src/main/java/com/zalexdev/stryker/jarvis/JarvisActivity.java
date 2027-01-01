@@ -95,7 +95,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
     private void listenAgain() {
         chat.postDelayed(() -> {
             if (!byVoice || busy || listening || !visible || isDestroyed()) return;
-            if (voice != null && voice.isSpeaking()) listenAgain();
+            if (voice != null && (voice.isSpeaking() || Voz.speaking())) listenAgain();
             else listen();
         }, 800);
     }
@@ -565,7 +565,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 orb.colors(accent, second, on);
                 hud.animate(on);
             }
-            if ("voice".equals(key) && !on && voice != null) voice.stop();
+            if ("voice".equals(key) && !on && voice != null) { voice.stop(); Voz.stop(); }
             if ("floating".equals(key) && JarvisAccessibility.instance != null) JarvisAccessibility.instance.showButton(on);
         });
     }
@@ -785,7 +785,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             note("Este teléfono no tiene reconocimiento de voz (instala la app de Google).", MUTED);
             return;
         }
-        if (voice != null) voice.stop();
+        if (voice != null) { voice.stop(); Voz.stop(); }
         if (ears != null) ears.destroy();
         ears = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
         ears.setRecognitionListener(new android.speech.RecognitionListener() {
@@ -992,7 +992,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         stopListening();
         byVoice = false;
         agent.abort();
-        if (voice != null) voice.stop();
+        if (voice != null) { voice.stop(); Voz.stop(); }
         if (cancelCard != null) cancelCard.run();
         if (waiting != null) waiting.countDown();
         state("Deteniendo…");
@@ -1053,7 +1053,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     @Override public void say(String text) {
         bubble(text, false);
-        if (voice != null && prefs().getBoolean("voice", true)) voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis");
+        if (voice != null && prefs().getBoolean("voice", true)) Voz.say(this, voice, text);
     }
 
     @Override public void step(String text) {

@@ -109,6 +109,7 @@ final class Tools {
                 .put(tool("remember", "Guarda un dato o preferencia del usuario", "fact"))
             .put(tool("open_in_panel", "Abre audio, video, imagen, PDF o texto en el panel fijo del chat. Para YouTube usa el enlace youtube.com o youtu.be, nunca googlevideo", "path"))
             .put(tool("my_rules", "Tus instrucciones de sistema (personalidad y reglas). Úsala cuando el usuario pida cambiarlas. accion: ver, reemplazar (buscar = fragmento exacto, texto = nuevo, vacío para quitar), agregar (texto), restaurar. Usa ver antes de reemplazar. Deja vacío lo que no uses", "accion", "buscar", "texto"))
+            .put(tool("set_voice", "Consulta o cambia tu voz. motor: edge, android, nativo o comando. voz: voz de Edge, por ejemplo es-CO-GonzaloNeural o es-CO-SalomeNeural. paquete: motor Android instalado. Deja vacio lo que no cambies; todo vacio muestra lo actual", "motor", "voz", "paquete"))
             .put(tool("set_bg_output", "Activa o desactiva mostrar en vivo lo que se ejecuta en segundo plano (run_command). estado: on u off.", "estado"))
             .put(tool("open_auth", "Abre el asistente web con sesion persistente para iniciar sesion, resolver captchas/2FA o sacar tokens/API keys de proveedores IA o cualquier pagina (Facebook, Cloudflare, NVIDIA, etc.). provider: 0=Cloudflare, 1=Gemini, 2=OpenAI, 3=Anthropic, 4=Groq, 5=OpenRouter, 6=DeepSeek, 7=Mistral, 8=NVIDIA, 9=Cerebras, 10=xAI, 11=HuggingFace. Deja url vacio si usas provider.", "url", "provider"))
         .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
@@ -176,6 +177,7 @@ final class Tools {
                 case "device_status": return status();
                 case "vm": return vm(a.getString("action"));
                 case "run_command": return command(a.getString("command"));
+            case "set_voice": return Voz.set(activity, a.optString("motor"), a.optString("voz"), a.optString("paquete"));
             case "set_bg_output": { boolean on = "on".equalsIgnoreCase(a.optString("estado", "on").trim()); activity.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().putBoolean("bg_output", on).apply(); return on ? "Salida en segundo plano ACTIVADA." : "Salida en segundo plano OCULTA."; }
                 case "set_color": return setColor(a.getString("target"), a.getString("color"));
                 case "torch": return torch("on".equals(a.getString("state")));

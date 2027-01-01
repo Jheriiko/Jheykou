@@ -54,6 +54,35 @@ final class Voz {
         }
     }
 
+    static String set(Context c, String motor, String voz, String paquete) {
+        try {
+            JSONObject j = config(c);
+            String m = motor.trim().toLowerCase(Locale.ROOT);
+            String v = voz.trim();
+            String p = paquete.trim();
+            if (m.isEmpty() && v.isEmpty() && p.isEmpty()) {
+                StringBuilder s = new StringBuilder("Actual: " + j + ". Motores Android:");
+                for (ResolveInfo r : c.getPackageManager().queryIntentServices(
+                        new Intent("android.intent.action.TTS_SERVICE"), 0)) {
+                    s.append(" ").append(r.serviceInfo.packageName);
+                }
+                return s.toString();
+            }
+            if (m.equals("nativo")) { m = "android"; if (p.isEmpty()) p = "nativo"; }
+            if (!m.isEmpty() && !m.matches("edge|android|comando")) return "Motor no valido: " + m;
+            if (!v.isEmpty() && !v.matches("[A-Za-z-]+")) return "Voz no valida: " + v;
+            if (!m.isEmpty()) j.put("motor", m);
+            if (!v.isEmpty()) j.put("voz", v);
+            if (!p.isEmpty()) j.put("paquete", p.equals("nativo") ? "" : p);
+            File d = dir(c);
+            d.mkdirs();
+            Files.write(new File(d, "voz.json").toPath(), j.toString().getBytes(StandardCharsets.UTF_8));
+            return "Voz configurada: " + j;
+        } catch (Exception e) {
+            return "No se pudo cambiar la voz: " + e.getMessage();
+        }
+    }
+
     static String language(Context c) {
         return config(c).optString("idioma", "es-ES");
     }
@@ -85,10 +114,9 @@ final class Voz {
         if (other != null) other.stop();
     }
 
-    static void say(Activity a, TextToSpeech normal, String text) {
+    static void say(Activity a, TextToSpeech normal, String input) {
     // Limpieza automática del texto antes de enviarlo a cualquier motor TTS.
-    String cleaned = VozClean.cleanText(text);
-    text = cleaned;
+    final String text = VozClean.cleanText(input);
         stop();
         if (normal != null) normal.stop();
         JSONObject cfg = config(a);
@@ -105,8 +133,8 @@ final class Voz {
                 d.mkdirs();
                 File out = new File(d, "voz.mp3");
                 out.delete();
-                String cleaned = VozClean.cleanText(text);
-        Files.write(new File(d, "texto.txt").toPath(), cleaned.getBytes(StandardCharsets.UTF_8));
+                String cleaned2 = VozClean.cleanText(text);
+        Files.write(new File(d, "texto.txt").toPath(), cleaned2.getBytes(StandardCharsets.UTF_8));
                 String voice = cfg.optString("voz", "es-CO-GonzaloNeural");
                 if (!voice.matches("[A-Za-z-]+")) voice = "es-CO-SalomeNeural";
                 // El comando propio vive dentro de Debian, donde otras apps no pueden cambiarlo.
