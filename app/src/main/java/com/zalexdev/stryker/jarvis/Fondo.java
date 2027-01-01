@@ -67,4 +67,5 @@ final class Fondo extends ContextWrapper implements Agent.Host, Tools.Ui {
     @Override public boolean approve(String question) { return !detener; }
 
     @Override public void leaveScreen() {}
+public boolean confirm(String q) { return false; }
 }
