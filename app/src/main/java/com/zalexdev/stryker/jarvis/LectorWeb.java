@@ -3,6 +3,7 @@ package com.zalexdev.stryker.jarvis;
 import android.app.Activity;
 import android.webkit.WebView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
@@ -55,6 +56,46 @@ final class LectorWeb {
         return ejecutar(activity, web, JS_TOCAR + "(" + JSONObject.quote(texto) + ")");
     }
 
+    // Un paso por llamada: devuelve "K:clave", "F:motivo" o "" para seguir esperando. Crea una sola vez.
+    private static final String JS_CLAVE = "(function(){if(location.host!='console.groq.com')return 'F:Abre console.groq.com/keys e inicia sesión.';"
+            + "var s=document.body.innerText+' '+[].map.call(document.querySelectorAll('input,textarea'),function(e){return e.value}).join(' ');"
+            + "var k=s.match(/gsk_[A-Za-z0-9]{30,}/);if(k)return 'K:'+k[0];"
+            + "var b=function(r,x){return [].filter.call(r.querySelectorAll('button'),function(e){return e.getClientRects().length>0&&!e.disabled&&x.test(e.innerText.trim())})[0]};"
+            + "var d=document.querySelector('[role=dialog]');"
+            + "if(!d){var a=b(document,/^create api key$/i);if(a&&!window.jvAbrio){window.jvAbrio=1;a.click()}return ''}"
+            + "var i=d.querySelector('input:not([type=hidden])');"
+            + "if(i&&!i.value){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'Jarvis');"
+            + "i.dispatchEvent(new Event('input',{bubbles:true}));return ''}"
+            + "var c=b(d,/^(submit|create|create api key)$/i);if(c&&!window.jvEnvio){window.jvEnvio=1;c.click()}return ''})()";
+
+    /** Crea la clave de Groq y la guarda como cuenta de respaldo. La clave nunca sale de aquí. */
+    static String crearClave(Activity activity, WebView web) {
+        if (web == null) return "No hay ninguna página abierta en el panel.";
+        JSONArray cuentas = Failover.loadProfiles(activity);
+        for (int i = 0; i < cuentas.length(); i++) {
+            JSONObject o = cuentas.optJSONObject(i);
+            if (o != null && o.optInt("provider") == 4 && o.optBoolean("enabled", true) && !o.optString("token").isEmpty()) {
+                return "Ya hay una clave de Groq guardada. No creé otra.";
+            }
+        }
+        try {
+            for (int intento = 0; intento < 30; intento++) {
+                String r = ejecutarSinOcultar(activity, web, JS_CLAVE);
+                if (r.startsWith("F:")) return r.substring(2);
+                if (r.startsWith("K:")) {
+                    cuentas.put(new JSONObject().put("provider", 4).put("token", r.substring(2))
+                            .put("base", "").put("model", "").put("account", "").put("enabled", true));
+                    Failover.saveProfiles(activity, cuentas);
+                    return "Clave de Groq creada y guardada.\n" + Gestor.actualizar(activity);
+                }
+                Thread.sleep(2000);
+            }
+        } catch (Exception e) {
+            return "No pude crear la clave.";
+        }
+        return "No apareció la clave. Completa la verificación o pulsa Submit en la página y repite la orden.";
+    }
+
     /** Se llama desde el hilo de las herramientas, nunca desde el de la pantalla. */
     static String leer(Activity activity, WebView web) {
         if (web == null) return "No hay ninguna página abierta en el panel.";
@@ -62,6 +103,10 @@ final class LectorWeb {
     }
 
     private static String ejecutar(Activity activity, WebView web, String js) {
+        return ocultar(ejecutarSinOcultar(activity, web, js));
+    }
+
+    private static String ejecutarSinOcultar(Activity activity, WebView web, String js) {
         CountDownLatch listo = new CountDownLatch(1);
         String[] salida = {null};
         activity.runOnUiThread(() -> web.evaluateJavascript(js, r -> {
@@ -71,7 +116,7 @@ final class LectorWeb {
         try {
             if (!listo.await(10, TimeUnit.SECONDS)) return "La página no respondió.";
             Object texto = new JSONTokener(salida[0]).nextValue();
-            return texto instanceof String ? ocultar((String) texto) : "La página está vacía.";
+            return texto instanceof String ? (String) texto : "La página está vacía.";
         } catch (Exception e) {
             return "No pude usar la página.";
         }

@@ -1004,6 +1004,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             case "gestor_ia": return "Gestor de IA";
             case "leer_web": return "Leer página";
             case "tocar_web": return "Tocar botón";
+            case "crear_clave": return "Crear clave";
             case "open_app": return "Abrir app";
             case "open_screen": return "Abrir pantalla";
             case "device_status": return "Estado del teléfono";
@@ -1641,6 +1642,10 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     String leerPanel() {
         return LectorWeb.leer(this, activeWebView);
+    }
+
+    String crearClavePanel() {
+        return LectorWeb.crearClave(this, activeWebView);
     }
 
     String tocarPanel(String texto) {
