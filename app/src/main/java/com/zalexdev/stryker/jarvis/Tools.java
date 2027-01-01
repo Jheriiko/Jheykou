@@ -229,6 +229,11 @@ final class Tools {
                 case "tap":
                     if (JarvisAccessibility.instance == null) return "Falta activar Accesibilidad en Permisos.";
                     if (!ui.approve("¿Tocar «" + a.getString("text") + "» en la app de atrás?")) return DENIED;
+                    // Con una página en el panel se toca ahí, sin mandar Jarvis al fondo
+                    if (JarvisActivity.activeInstance != null) {
+                        String enPanel = JarvisActivity.activeInstance.tocarPanel(a.getString("text"));
+                        if (!enPanel.startsWith("No ")) return enPanel;
+                    }
                     ui.leaveScreen();
                     return JarvisAccessibility.instance.tap(a.getString("text"));
                 case "tap_id": {
