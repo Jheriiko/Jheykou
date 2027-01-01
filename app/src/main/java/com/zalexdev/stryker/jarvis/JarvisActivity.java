@@ -1680,6 +1680,18 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 : String.join(".", java.util.Arrays.copyOfRange(p, p.length - n, p.length));
     }
 
+    /** Sitios de inicio de sesión a los que el panel sí puede saltar. */
+    private static boolean esInicioSesion(android.net.Uri u) {
+        String h = u.getHost();
+        if (h == null || !"https".equals(u.getScheme())) return false;
+        if (h.equals("accounts.google.com") || h.equals("accounts.youtube.com")) return true;
+        for (String d : new String[]{"github.com", "stytch.com", "groq.com", "microsoftonline.com",
+                "live.com", "appleid.apple.com", "auth0.com"}) {
+            if (h.equals(d) || h.endsWith("." + d)) return true;
+        }
+        return false;
+    }
+
     private void showWebPage(String url) {
         final String home = site(android.net.Uri.parse(url).getHost());
         activeWebView = new android.webkit.WebView(this);
@@ -1693,7 +1705,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 String scheme = r.getUrl().getScheme();
                 if (!("http".equals(scheme) || "https".equals(scheme))) return true;
                 // El panel no sale del sitio que se pidió: así se frenan las redirecciones de anuncios
-                if (r.isForMainFrame() && !site(r.getUrl().getHost()).equals(home)) {
+                if (r.isForMainFrame() && !site(r.getUrl().getHost()).equals(home) && !esInicioSesion(r.getUrl())) {
                     android.widget.Toast.makeText(JarvisActivity.this, "Anuncio o enlace externo bloqueado", android.widget.Toast.LENGTH_SHORT).show();
                     return true;
                 }
@@ -1707,6 +1719,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                 return null;
             }
         });
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(activeWebView, true);
         // Para que el desplazamiento sea de la página y no del chat
         activeWebView.setOnTouchListener((v, e) -> {
             v.getParent().requestDisallowInterceptTouchEvent(true);
