@@ -180,4 +180,52 @@ public class CloudflareRotator {
         guardarEstado();
         return "Rotación reiniciada. Todas las cuentas (" + cuentas.size() + ") quedaron disponibles.";
     }
+
+    public static String[] autodetectarYGuardarPorToken(String apiToken, String nombreOpcional) {
+        String tok = apiToken == null ? "" : apiToken.trim();
+        if (tok.isEmpty() || tok.length() < 20) {
+            return new String[]{"ERROR", "Token demasiado corto o vacio"};
+        }
+        try {
+            java.net.URL url = new java.net.URL("https://api.cloudflare.com/client/v4/accounts");
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+            conn.setRequestProperty("Authorization", "Bearer " + tok);
+            conn.setRequestProperty("Content-Type", "application/json");
+            int code = conn.getResponseCode();
+            java.io.InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) sb.append(line);
+            br.close();
+            if (code < 200 || code >= 300) {
+                return new String[]{"ERROR", "Token invalido o sin permisos (HTTP " + code + ")"};
+            }
+            JSONObject json = new JSONObject(sb.toString());
+            if (!json.optBoolean("success", false)) {
+                return new String[]{"ERROR", "Cloudflare rechazo el token"};
+            }
+            JSONArray result = json.optJSONArray("result");
+            if (result == null || result.length() == 0) {
+                return new String[]{"ERROR", "El token no tiene cuentas asociadas"};
+            }
+            JSONObject acc = result.getJSONObject(0);
+            String accId = acc.optString("id", "").trim();
+            String accName = acc.optString("name", "").trim();
+            if (accId.isEmpty()) {
+                return new String[]{"ERROR", "No se pudo leer el Account ID"};
+            }
+            String nombreFinal = (nombreOpcional != null && !nombreOpcional.trim().isEmpty())
+                    ? nombreOpcional.trim()
+                    : (accName.isEmpty() ? ("CF-" + (cuentas.size() + 1)) : accName);
+            String msg = agregar(nombreFinal, accId, tok);
+            return new String[]{"OK", msg, nombreFinal, accId};
+        } catch (Exception e) {
+            return new String[]{"ERROR", "Error de red: " + (e.getMessage() == null ? "sin detalle" : e.getMessage())};
+        }
+    }
+
 }

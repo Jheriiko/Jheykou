@@ -773,89 +773,253 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
 
     private void cloudflareAccountsDialog() {
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(36, 32, 36, 32);
-        box.setBackgroundColor(android.graphics.Color.parseColor("#0D0D14"));
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding(40, 30, 40, 30);
         scroll.addView(box);
 
-        android.widget.Button btnNav = new android.widget.Button(this);
-        btnNav.setText("Abrir navegador Cloudflare / Capturar token");
-        btnNav.setTextColor(android.graphics.Color.WHITE);
-        btnNav.setBackground(cfCardBg("#2A163A", "#E040FB"));
-        btnNav.setOnClickListener(v -> {
-            android.content.Intent it = new android.content.Intent(this, ProviderAuthActivity.class);
-            it.putExtra("provider", AiProvider.CLOUDFLARE);
-            startActivity(it);
+        android.widget.Button btnWeb = new android.widget.Button(this);
+        btnWeb.setText("Abrir navegador Cloudflare / Capturar token");
+        btnWeb.setTextColor(android.graphics.Color.WHITE);
+        btnWeb.setBackground(cfCardBg("#231934", "#AB47BC"));
+        btnWeb.setOnClickListener(v -> {
+            try {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://dash.cloudflare.com/profile/api-tokens"));
+                startActivity(i);
+            } catch (Exception e) {
+                android.widget.Toast.makeText(this, "No se pudo abrir el navegador", android.widget.Toast.LENGTH_SHORT).show();
+            }
         });
-        box.addView(btnNav);
+        box.addView(btnWeb);
 
-        android.widget.TextView tvEstado = new android.widget.TextView(this);
-        tvEstado.setText(CloudflareRotator.estado());
-        tvEstado.setTextColor(android.graphics.Color.parseColor("#E6E6F2"));
-        tvEstado.setTextSize(12f);
-        tvEstado.setTypeface(android.graphics.Typeface.MONOSPACE);
-        tvEstado.setPadding(24, 24, 24, 24);
-        LinearLayout.LayoutParams lpEstado = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lpEstado.topMargin = 24;
-        tvEstado.setLayoutParams(lpEstado);
-        tvEstado.setBackground(cfCardBg("#161624", "#5E35B1"));
-        box.addView(tvEstado);
+        android.widget.Button btnTestAll = new android.widget.Button(this);
+        btnTestAll.setText("Probar modelos (todas las cuentas)");
+        btnTestAll.setTextColor(android.graphics.Color.WHITE);
+        btnTestAll.setBackground(cfCardBg("#1B2B40", "#00E5FF"));
+        android.widget.LinearLayout.LayoutParams lpTestAll = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpTestAll.topMargin = 16;
+        btnTestAll.setLayoutParams(lpTestAll);
+        box.addView(btnTestAll);
 
-        EditText etNombre = field(box, "Nombre (ej: CF-2)", "");
-        EditText etAccount = field(box, "Account ID de Cloudflare", "");
-        EditText etToken = field(box, "API Token de Cloudflare", "");
-        etToken.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        android.widget.LinearLayout listaCont = new android.widget.LinearLayout(this);
+        listaCont.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.widget.LinearLayout.LayoutParams lpLista = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpLista.topMargin = 16;
+        listaCont.setLayoutParams(lpLista);
+        box.addView(listaCont);
+
+        final android.app.AlertDialog[] dlgRef = new android.app.AlertDialog[1];
+        final Runnable[] renderLista = new Runnable[1];
+
+        renderLista[0] = () -> {
+            listaCont.removeAllViews();
+            java.util.List<CloudflareRotator.Cuenta> lista = CloudflareRotator.listar();
+            int activa = CloudflareRotator.getIndiceActual();
+            if (lista.isEmpty()) {
+                android.widget.TextView tvVacio = new android.widget.TextView(this);
+                tvVacio.setText("No hay cuentas guardadas en " + CloudflareRotator.RUTA_CUENTAS);
+                tvVacio.setTextColor(android.graphics.Color.LTGRAY);
+                listaCont.addView(tvVacio);
+                return;
+            }
+            for (int i = 0; i < lista.size(); i++) {
+                final int idx = i;
+                final CloudflareRotator.Cuenta c = lista.get(i);
+                android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+                card.setOrientation(android.widget.LinearLayout.VERTICAL);
+                card.setPadding(24, 18, 24, 18);
+                card.setBackground(cfCardBg(i == activa ? "#1F1435" : "#14111F", i == activa ? "#00E5FF" : "#5E35B1"));
+                android.widget.LinearLayout.LayoutParams lpCard = new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+                lpCard.topMargin = 12;
+                card.setLayoutParams(lpCard);
+
+                android.widget.TextView tvTitulo = new android.widget.TextView(this);
+                String tagActiva = (i == activa) ? " [ACTIVA]" : "";
+                tvTitulo.setText((i + 1) + ". " + c.nombre + tagActiva + " — " + c.ultimoTest);
+                tvTitulo.setTextColor(android.graphics.Color.WHITE);
+                tvTitulo.setTextSize(13f);
+                card.addView(tvTitulo);
+
+                android.widget.TextView tvInfo = new android.widget.TextView(this);
+                String idShort = c.accountId.length() > 14 ? c.accountId.substring(0, 14) + "..." : c.accountId;
+                tvInfo.setText("ID: " + idShort);
+                tvInfo.setTextColor(android.graphics.Color.LTGRAY);
+                tvInfo.setTextSize(11f);
+                card.addView(tvInfo);
+
+                android.widget.LinearLayout rowBtns = new android.widget.LinearLayout(this);
+                rowBtns.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+                android.widget.LinearLayout.LayoutParams lpRow = new android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+                lpRow.topMargin = 10;
+                rowBtns.setLayoutParams(lpRow);
+
+                android.widget.Button bUsar = new android.widget.Button(this);
+                bUsar.setText("Usar");
+                bUsar.setTextSize(10f);
+                bUsar.setTextColor(android.graphics.Color.WHITE);
+                bUsar.setBackground(cfCardBg("#231934", "#AB47BC"));
+                bUsar.setOnClickListener(v -> {
+                    String msg = CloudflareRotator.forzarCuenta(c.nombre);
+                    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+                    renderLista[0].run();
+                });
+                rowBtns.addView(bUsar, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                android.widget.Button bTest = new android.widget.Button(this);
+                bTest.setText("Probar");
+                bTest.setTextSize(10f);
+                bTest.setTextColor(android.graphics.Color.WHITE);
+                bTest.setBackground(cfCardBg("#1B2B40", "#00E5FF"));
+                bTest.setOnClickListener(v -> {
+                    c.ultimoTest = "Probando...";
+                    renderLista[0].run();
+                    new Thread(() -> {
+                        CloudflareRotator.probarCuenta(c, "");
+                        runOnUiThread(() -> renderLista[0].run());
+                    }).start();
+                });
+                rowBtns.addView(bTest, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                android.widget.Button bEdit = new android.widget.Button(this);
+                bEdit.setText("Editar");
+                bEdit.setTextSize(10f);
+                bEdit.setTextColor(android.graphics.Color.WHITE);
+                bEdit.setBackground(cfCardBg("#242130", "#7E57C2"));
+                bEdit.setOnClickListener(v -> {
+                    android.widget.LinearLayout eb = new android.widget.LinearLayout(this);
+                    eb.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    eb.setPadding(40, 20, 40, 10);
+                    android.widget.EditText eNom = field(eb, "Nombre", c.nombre);
+                    android.widget.EditText eId = field(eb, "Account ID", c.accountId);
+                    android.widget.EditText eTok = field(eb, "API Token", c.apiToken);
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle("Editar " + c.nombre)
+                            .setView(eb)
+                            .setPositiveButton("Guardar", (d, w) -> {
+                                String msg = CloudflareRotator.editar(idx, eNom.getText().toString(), eId.getText().toString(), eTok.getText().toString());
+                                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+                                renderLista[0].run();
+                            })
+                            .setNegativeButton("Cancelar", null)
+                            .show();
+                });
+                rowBtns.addView(bEdit, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                android.widget.Button bDel = new android.widget.Button(this);
+                bDel.setText("Borrar");
+                bDel.setTextSize(10f);
+                bDel.setTextColor(android.graphics.Color.WHITE);
+                bDel.setBackground(cfCardBg("#2E1924", "#FF4081"));
+                bDel.setOnClickListener(v -> {
+                    String msg = CloudflareRotator.eliminar(idx);
+                    android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+                    renderLista[0].run();
+                });
+                rowBtns.addView(bDel, new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                card.addView(rowBtns);
+                listaCont.addView(card);
+            }
+        };
+
+        btnTestAll.setOnClickListener(v -> {
+            java.util.List<CloudflareRotator.Cuenta> lista = CloudflareRotator.listar();
+            for (CloudflareRotator.Cuenta c : lista) c.ultimoTest = "Probando...";
+            renderLista[0].run();
+            new Thread(() -> {
+                for (CloudflareRotator.Cuenta c : lista) {
+                    CloudflareRotator.probarCuenta(c, "");
+                    runOnUiThread(() -> renderLista[0].run());
+                }
+            }).start();
+        });
+
+        renderLista[0].run();
+
+        android.widget.TextView tvSep = new android.widget.TextView(this);
+        tvSep.setText("Añadir nueva cuenta (auto-detecta al pegar token o manual):");
+        tvSep.setTextColor(android.graphics.Color.CYAN);
+        tvSep.setTextSize(12f);
+        android.widget.LinearLayout.LayoutParams lpSep = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpSep.topMargin = 24;
+        tvSep.setLayoutParams(lpSep);
+        box.addView(tvSep);
+
+        android.widget.EditText etNombre = field(box, "Nombre (opcional si auto-detecta)", "");
+        android.widget.EditText etAccount = field(box, "Account ID (opcional si auto-detecta)", "");
+        android.widget.EditText etToken = field(box, "API Token de Cloudflare", "");
+        etToken.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+
+        android.widget.Button btnAuto = new android.widget.Button(this);
+        btnAuto.setText("Auto-detectar y guardar solo con Token");
+        btnAuto.setTextColor(android.graphics.Color.WHITE);
+        btnAuto.setBackground(cfCardBg("#11332B", "#00E676"));
+        btnAuto.setOnClickListener(v -> {
+            String tok = etToken.getText().toString().trim();
+            String nom = etNombre.getText().toString().trim();
+            btnAuto.setText("Verificando token...");
+            btnAuto.setEnabled(false);
+            new Thread(() -> {
+                String[] res = CloudflareRotator.autodetectarYGuardarPorToken(tok, nom);
+                runOnUiThread(() -> {
+                    btnAuto.setText("Auto-detectar y guardar solo con Token");
+                    btnAuto.setEnabled(true);
+                    if ("OK".equals(res[0])) {
+                        etNombre.setText("");
+                        etAccount.setText("");
+                        etToken.setText("");
+                        renderLista[0].run();
+                        android.widget.Toast.makeText(this, "OK: " + res[1], android.widget.Toast.LENGTH_LONG).show();
+                    } else {
+                        android.widget.Toast.makeText(this, res[1], android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            }).start();
+        });
+        box.addView(btnAuto);
 
         android.widget.Button btnAdd = new android.widget.Button(this);
-        btnAdd.setText("Guardar nueva cuenta CF");
+        btnAdd.setText("Guardar manualmente (todos los campos)");
         btnAdd.setTextColor(android.graphics.Color.WHITE);
         btnAdd.setBackground(cfCardBg("#1B2B40", "#00E5FF"));
+        android.widget.LinearLayout.LayoutParams lpAdd = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpAdd.topMargin = 10;
+        btnAdd.setLayoutParams(lpAdd);
         btnAdd.setOnClickListener(v -> {
             String msg = CloudflareRotator.agregar(
                     etNombre.getText().toString(),
                     etAccount.getText().toString(),
                     etToken.getText().toString());
-            tvEstado.setText(CloudflareRotator.estado());
             android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
             etNombre.setText("");
             etAccount.setText("");
             etToken.setText("");
+            renderLista[0].run();
         });
         box.addView(btnAdd);
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lpRow = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lpRow.topMargin = 20;
-        row.setLayoutParams(lpRow);
-
-        android.widget.Button btnForzar = new android.widget.Button(this);
-        btnForzar.setText("Forzar nombre");
-        btnForzar.setTextColor(android.graphics.Color.WHITE);
-        btnForzar.setBackground(cfCardBg("#231934", "#AB47BC"));
-        btnForzar.setOnClickListener(v -> {
-            String msg = CloudflareRotator.forzarCuenta(etNombre.getText().toString());
-            tvEstado.setText(CloudflareRotator.estado());
-            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
-        });
-        row.addView(btnForzar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         android.widget.Button btnReset = new android.widget.Button(this);
         btnReset.setText("Resetear rotación");
         btnReset.setTextColor(android.graphics.Color.WHITE);
         btnReset.setBackground(cfCardBg("#2E1924", "#FF4081"));
+        android.widget.LinearLayout.LayoutParams lpReset = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpReset.topMargin = 12;
+        btnReset.setLayoutParams(lpReset);
         btnReset.setOnClickListener(v -> {
             String msg = CloudflareRotator.resetear();
-            tvEstado.setText(CloudflareRotator.estado());
             android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+            renderLista[0].run();
         });
-        row.addView(btnReset, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(row);
+        box.addView(btnReset);
 
-        new AlertDialog.Builder(this)
+        dlgRef[0] = new android.app.AlertDialog.Builder(this)
                 .setTitle("Cuentas de Cloudflare")
                 .setView(scroll)
                 .setPositiveButton("Cerrar", null)
