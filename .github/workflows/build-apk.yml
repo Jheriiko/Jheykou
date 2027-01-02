@@ -3,6 +3,9 @@ name: Compilar Jeykou Firmado
 on:
   workflow_dispatch:
   push:
+    branches:
+      - jarvis-control-chats
+  push:
     branches: [ "main", "master" ]
 
 jobs:
