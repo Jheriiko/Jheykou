@@ -565,7 +565,9 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         toggle(list, "Conversación continua", "continuous");
         toggle(list, "Botón flotante", "floating");
         item(list, "Historial de acciones", "Ver", v -> showHistory());
-        item(list, "Cuenta de Cloudflare y modelo", "Editar", v -> settings());
+        item(list, "Custom", "Editar", v -> settings());
+        item(list, "Cuentas de Cloudflare", "Gestionar", v -> cloudflareAccountsDialog());
+        item(list, "Personalidad y reglas", "Editar", v -> personalityDialog());
         item(list, "Permisos del teléfono", "Abrir",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         item(list, "Conversación actual", "Borrar", v -> {
@@ -731,6 +733,135 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         }
     }
 
+    private android.graphics.drawable.GradientDrawable cfCardBg(String fillHex, String strokeHex) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(android.graphics.Color.parseColor(fillHex));
+        gd.setCornerRadius(24f);
+        gd.setStroke(2, android.graphics.Color.parseColor(strokeHex));
+        return gd;
+    }
+
+    private void personalityDialog() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 32, 36, 32);
+        box.setBackgroundColor(android.graphics.Color.parseColor("#0D0D14"));
+        scroll.addView(box);
+
+        EditText rules = field(box, "Personalidad y reglas globales (aplica a Cloudflare y Custom)", Tools.rules(this));
+        rules.setSingleLine(false);
+        rules.setMinLines(8);
+        rules.setMaxLines(16);
+        rules.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        rules.setTextColor(android.graphics.Color.parseColor("#E6E6F2"));
+        rules.setPadding(24, 24, 24, 24);
+        rules.setBackground(cfCardBg("#161624", "#AB47BC"));
+
+        new AlertDialog.Builder(this)
+                .setTitle("Personalidad y reglas (Global)")
+                .setView(scroll)
+                .setPositiveButton("Guardar", (d, w) -> {
+                    String r = rules.getText().toString().trim();
+                    if (r.isEmpty()) prefs().edit().remove("rules").apply();
+                    else prefs().edit().putString("rules", r).apply();
+                    android.widget.Toast.makeText(this, "Personalidad global guardada", android.widget.Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void cloudflareAccountsDialog() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 32, 36, 32);
+        box.setBackgroundColor(android.graphics.Color.parseColor("#0D0D14"));
+        scroll.addView(box);
+
+        android.widget.Button btnNav = new android.widget.Button(this);
+        btnNav.setText("Abrir navegador Cloudflare / Capturar token");
+        btnNav.setTextColor(android.graphics.Color.WHITE);
+        btnNav.setBackground(cfCardBg("#2A163A", "#E040FB"));
+        btnNav.setOnClickListener(v -> {
+            android.content.Intent it = new android.content.Intent(this, ProviderAuthActivity.class);
+            it.putExtra("provider", AiProvider.CLOUDFLARE);
+            startActivity(it);
+        });
+        box.addView(btnNav);
+
+        android.widget.TextView tvEstado = new android.widget.TextView(this);
+        tvEstado.setText(CloudflareRotator.estado());
+        tvEstado.setTextColor(android.graphics.Color.parseColor("#E6E6F2"));
+        tvEstado.setTextSize(12f);
+        tvEstado.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tvEstado.setPadding(24, 24, 24, 24);
+        LinearLayout.LayoutParams lpEstado = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpEstado.topMargin = 24;
+        tvEstado.setLayoutParams(lpEstado);
+        tvEstado.setBackground(cfCardBg("#161624", "#5E35B1"));
+        box.addView(tvEstado);
+
+        EditText etNombre = field(box, "Nombre (ej: CF-2)", "");
+        EditText etAccount = field(box, "Account ID de Cloudflare", "");
+        EditText etToken = field(box, "API Token de Cloudflare", "");
+        etToken.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+
+        android.widget.Button btnAdd = new android.widget.Button(this);
+        btnAdd.setText("Guardar nueva cuenta CF");
+        btnAdd.setTextColor(android.graphics.Color.WHITE);
+        btnAdd.setBackground(cfCardBg("#1B2B40", "#00E5FF"));
+        btnAdd.setOnClickListener(v -> {
+            String msg = CloudflareRotator.agregar(
+                    etNombre.getText().toString(),
+                    etAccount.getText().toString(),
+                    etToken.getText().toString());
+            tvEstado.setText(CloudflareRotator.estado());
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+            etNombre.setText("");
+            etAccount.setText("");
+            etToken.setText("");
+        });
+        box.addView(btnAdd);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams lpRow = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpRow.topMargin = 20;
+        row.setLayoutParams(lpRow);
+
+        android.widget.Button btnForzar = new android.widget.Button(this);
+        btnForzar.setText("Forzar nombre");
+        btnForzar.setTextColor(android.graphics.Color.WHITE);
+        btnForzar.setBackground(cfCardBg("#231934", "#AB47BC"));
+        btnForzar.setOnClickListener(v -> {
+            String msg = CloudflareRotator.forzarCuenta(etNombre.getText().toString());
+            tvEstado.setText(CloudflareRotator.estado());
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+        });
+        row.addView(btnForzar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.widget.Button btnReset = new android.widget.Button(this);
+        btnReset.setText("Resetear rotación");
+        btnReset.setTextColor(android.graphics.Color.WHITE);
+        btnReset.setBackground(cfCardBg("#2E1924", "#FF4081"));
+        btnReset.setOnClickListener(v -> {
+            String msg = CloudflareRotator.resetear();
+            tvEstado.setText(CloudflareRotator.estado());
+            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show();
+        });
+        row.addView(btnReset, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        box.addView(row);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cuentas de Cloudflare")
+                .setView(scroll)
+                .setPositiveButton("Cerrar", null)
+                .show();
+    }
+
     private void settings() {
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         LinearLayout box = new LinearLayout(this);
@@ -738,16 +869,26 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         scroll.addView(box);
         AiProvider.Config aiCfg = AiProvider.load(this, "jarvis_");
         android.widget.Spinner provider = new android.widget.Spinner(this);
+        java.util.List<String> customNames = new java.util.ArrayList<>();
+        final java.util.List<Integer> customIds = new java.util.ArrayList<>();
+        for (int i = 0; i < AiProvider.NAMES.length; i++) {
+            if (i == AiProvider.CLOUDFLARE) continue;
+            customNames.add(AiProvider.NAMES[i]);
+            customIds.add(i);
+        }
         android.widget.ArrayAdapter<String> pad = new android.widget.ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, AiProvider.NAMES);
+                this, android.R.layout.simple_spinner_dropdown_item, customNames);
         provider.setAdapter(pad);
-        provider.setSelection(Math.max(0, Math.min(aiCfg.provider, AiProvider.NAMES.length - 1)));
+        int selIdx = customIds.indexOf(aiCfg.provider);
+        provider.setSelection(selIdx >= 0 ? selIdx : 0);
+        box.setPadding(36, 28, 36, 28);
+        box.setBackgroundColor(android.graphics.Color.parseColor("#101018"));
         box.addView(provider);
         android.widget.Button btnAuth = new android.widget.Button(this);
         btnAuth.setText("Login / Capturar token");
         btnAuth.setOnClickListener(v -> {
             android.content.Intent it = new android.content.Intent(this, ProviderAuthActivity.class);
-            it.putExtra("provider", provider.getSelectedItemPosition());
+            it.putExtra("provider", customIds.get(provider.getSelectedItemPosition()));
             startActivity(it);
         });
         box.addView(btnAuth);
@@ -756,16 +897,12 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         EditText token = field(box, "Token de Cloudflare (Workers AI)", load("token"));
         token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         EditText model = field(box, "Modelo", load("model").isEmpty() ? DEFAULT_MODEL : load("model"));
-        EditText rules = field(box, "Personalidad y reglas (editable)", Tools.rules(this));
-        rules.setSingleLine(false);
-        rules.setMinLines(6);
-        rules.setMaxLines(12);
-        rules.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        // Personalidad y reglas movido a personalityDialog()
         // Al elegir proveedor solo se ven los campos que le hacen falta
         provider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) {
-                account.setVisibility(pos == AiProvider.CLOUDFLARE ? View.VISIBLE : View.GONE);
-                token.setHint("Token de " + AiProvider.NAMES[pos]);
+                account.setVisibility(View.GONE);
+                token.setHint("Token de " + AiProvider.NAMES[customIds.get(pos)]);
             }
             @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
         });
@@ -776,14 +913,14 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
             @Override public void afterTextChanged(android.text.Editable s) {
                 int p = AiProvider.detect(s.toString().trim());
                 if (p < 0) return;
-                provider.setSelection(p);
+                int ci = customIds.indexOf(p); if (ci >= 0) provider.setSelection(ci);
                 base.setText("");
                 model.setText("");
                 model.setHint("Modelo (automático)");
             }
         });
         final int principal = aiCfg.provider;
-        new AlertDialog.Builder(this).setTitle("Ajustes de Jarvis").setView(scroll)
+        new AlertDialog.Builder(this).setTitle("Custom (Otros proveedores)").setView(scroll)
                 .setPositiveButton("Guardar", (d, w) -> {
                     String nueva = token.getText().toString().trim();
                     int detectado = AiProvider.detect(nueva);
@@ -798,7 +935,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     save("account", account.getText().toString());
                     save("token", token.getText().toString());
                     save("model", model.getText().toString());
-                    aiCfg.provider = provider.getSelectedItemPosition();
+                    aiCfg.provider = customIds.get(provider.getSelectedItemPosition());
                     aiCfg.base = base.getText().toString().trim();
                     aiCfg.account = account.getText().toString().trim();
                     aiCfg.token = token.getText().toString().trim();
