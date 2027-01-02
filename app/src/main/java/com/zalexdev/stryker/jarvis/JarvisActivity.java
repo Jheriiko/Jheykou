@@ -754,7 +754,7 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
         EditText base = field(box, "URL base (opcional / local / Custom)", aiCfg.base);
         EditText account = field(box, "Account ID de Cloudflare", load("account"));
         EditText token = field(box, "Token de Cloudflare (Workers AI)", load("token"));
-        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         EditText model = field(box, "Modelo", load("model").isEmpty() ? DEFAULT_MODEL : load("model"));
         EditText rules = field(box, "Personalidad y reglas (editable)", Tools.rules(this));
         rules.setSingleLine(false);

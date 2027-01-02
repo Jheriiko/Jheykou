@@ -25,13 +25,13 @@ final class AiProvider {
 
     static final String[] NAMES = {"Cloudflare Workers AI", "Google Gemini", "OpenAI", "Anthropic (Claude)", "Groq",
             "OpenRouter", "DeepSeek", "Mistral", "NVIDIA", "Cerebras", "xAI (Grok)", "Hugging Face",
-            "FreeLLMAPI", "FreeRoute", "freellmpool", "freelm", "OmniRoute", "llmbuffet", "Otro (compatible con OpenAI)"};
+            "FreeLLMAPI", "FreeRoute", "freellmpool", "freelm", "OmniRoute", "llmbuffet", "Together AI", "Fireworks AI", "SambaNova", "SiliconFlow", "Pollinations AI", "Cohere", "Otro (compatible con OpenAI)"};
     private static final String[] BASES = {"", "https://generativelanguage.googleapis.com/v1beta/openai",
             "https://api.openai.com/v1", "https://api.anthropic.com/v1", "https://api.groq.com/openai/v1",
             "https://openrouter.ai/api/v1", "https://api.deepseek.com/v1", "https://api.mistral.ai/v1",
             "https://integrate.api.nvidia.com/v1", "https://api.cerebras.ai/v1", "https://api.x.ai/v1",
-            "https://router.huggingface.co/v1", "http://127.0.0.1:8000/v1", "http://127.0.0.1:8080/v1", "http://127.0.0.1:8001/v1", "http://127.0.0.1:8002/v1", "http://127.0.0.1:3000/v1", "http://127.0.0.1:8003/v1", ""};
-    static final int CLOUDFLARE = 0, CUSTOM = 18;
+            "https://router.huggingface.co/v1", "http://127.0.0.1:8000/v1", "http://127.0.0.1:8080/v1", "http://127.0.0.1:8001/v1", "http://127.0.0.1:8002/v1", "http://127.0.0.1:3000/v1", "http://127.0.0.1:8003/v1", "https://api.together.xyz/v1", "https://api.fireworks.ai/inference/v1", "https://api.sambanova.ai/v1", "https://api.siliconflow.com/v1", "https://text.pollinations.ai/openai", "https://api.cohere.ai/compatibility/v1", ""};
+    static final int CLOUDFLARE = 0, CUSTOM = 24;
     static final String WHATSAPP = "wa_", TELEGRAM = "tg_";
     static final String CLOUDFLARE_MODEL = "@cf/openai/gpt-oss-120b";
 
@@ -46,7 +46,7 @@ final class AiProvider {
     /** Proveedor según el comienzo del token; -1 si no se puede saber. */
     static int detect(String token) {
         String[][] prefixes = {{"AIza", "1"}, {"AQ.", "1"}, {"sk-ant-", "3"}, {"sk-or-", "5"}, {"sk-", "2"},
-                {"gsk_", "4"}, {"nvapi-", "8"}, {"csk-", "9"}, {"xai-", "10"}, {"hf_", "11"}};
+                {"gsk_", "4"}, {"nvapi-", "8"}, {"csk-", "9"}, {"xai-", "10"}, {"hf_", "11"}, {"fw_", "19"}, {"tgp_", "18"}};
         for (String[] p : prefixes) if (token.startsWith(p[0])) return Integer.parseInt(p[1]);
         return -1;
     }
@@ -126,7 +126,7 @@ final class AiProvider {
         try {
             h.setConnectTimeout(20000);
             h.setReadTimeout(60000);
-            h.setRequestProperty("Authorization", "Bearer " + token);
+            if (!token.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + token);
             if (url.startsWith("https://api.anthropic.com/")) {
                 h.setRequestProperty("x-api-key", token);
                 h.setRequestProperty("anthropic-version", "2023-06-01");
@@ -155,7 +155,9 @@ final class AiProvider {
 
     /** Envía la conversación y devuelve solo el texto de la respuesta. */
     static String chat(Config cfg, JSONArray messages) throws Exception {
-        if (cfg.token.isEmpty()) throw new IOException("falta el token de la IA (Ajustes de WhatsApp)");
+        String _b = base(cfg.provider, cfg.account, cfg.base);
+        boolean _local = _b.startsWith("http://127.0.0.1") || _b.startsWith("http://localhost");
+        if (cfg.token.isEmpty() && !_local) throw new IOException("falta el token de la IA (Ajustes de WhatsApp)");
         if (cfg.provider == CLOUDFLARE && cfg.account.isEmpty()) throw new IOException("falta el Account ID");
         String model = cfg.model.isEmpty() && cfg.provider == CLOUDFLARE ? CLOUDFLARE_MODEL : cfg.model;
         if (model.isEmpty()) throw new IOException("falta elegir el modelo");
