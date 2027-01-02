@@ -938,9 +938,6 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     aiCfg.token = token.getText().toString().trim();
                     aiCfg.model = model.getText().toString().trim();
                     AiProvider.save(this, "jarvis_", aiCfg);
-                    String r = rules.getText().toString().trim();
-                    if (r.isEmpty()) prefs().edit().remove("rules").apply();
-                    else prefs().edit().putString("rules", r).apply();
                     android.widget.Toast.makeText(this, "Ajustes guardados", android.widget.Toast.LENGTH_SHORT).show();
                 })
                 .setNeutralButton("Restaurar base", (d, w) -> {
