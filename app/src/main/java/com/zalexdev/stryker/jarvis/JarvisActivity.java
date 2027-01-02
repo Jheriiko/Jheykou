@@ -927,9 +927,6 @@ public class JarvisActivity extends Activity implements Agent.Host, Tools.Ui {
                     // Otro proveedor: se agrega como respaldo sin pisar la cuenta principal
                     if (detectado >= 0 && detectado != principal) {
                         agregarRespaldo(detectado, nueva);
-                        String reglas = rules.getText().toString().trim();
-                        if (reglas.isEmpty()) prefs().edit().remove("rules").apply();
-                        else prefs().edit().putString("rules", reglas).apply();
                         return;
                     }
                     save("account", account.getText().toString());
