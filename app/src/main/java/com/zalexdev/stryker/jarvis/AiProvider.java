@@ -163,7 +163,7 @@ final class AiProvider {
         if (model.isEmpty()) throw new IOException("falta elegir el modelo");
         JSONObject body = new JSONObject().put("model", model).put("messages", messages);
         if (cfg.provider == CLOUDFLARE) body.put("max_tokens", 800);
-        String all = http(base(cfg.provider, cfg.account, cfg.base) + "/chat/completions", cfg.token, body);
+        String all = cfg.provider == CLOUDFLARE ? CloudflareRotator.enviar(cfg, body) : http(base(cfg.provider, cfg.account, cfg.base) + "/chat/completions", cfg.token, body);
         JSONObject reply = new JSONObject(all).getJSONArray("choices").getJSONObject(0).getJSONObject("message");
         String text = reply.isNull("content") ? "" : reply.optString("content", "");
         return text.replaceAll("(?s)<think>.*?(</think>|$)", "").trim();

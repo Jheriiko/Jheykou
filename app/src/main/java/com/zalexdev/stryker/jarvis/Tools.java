@@ -117,6 +117,7 @@ final class Tools {
             .put(tool("set_voice", "Consulta o cambia tu voz. motor: edge, android, nativo o comando. voz: voz de Edge, por ejemplo es-CO-GonzaloNeural o es-CO-SalomeNeural. paquete: motor Android instalado. Deja vacio lo que no cambies; todo vacio muestra lo actual", "motor", "voz", "paquete"))
             .put(tool("set_bg_output", "Activa o desactiva mostrar en vivo lo que se ejecuta en segundo plano (run_command). estado: on u off.", "estado"))
             .put(tool("open_auth", "Abre el asistente web con sesion persistente para iniciar sesion, resolver captchas/2FA o sacar tokens/API keys de proveedores IA o cualquier pagina (Facebook, Cloudflare, NVIDIA, etc.). provider: 0=Cloudflare, 1=Gemini, 2=OpenAI, 3=Anthropic, 4=Groq, 5=OpenRouter, 6=DeepSeek, 7=Mistral, 8=NVIDIA, 9=Cerebras, 10=xAI, 11=HuggingFace. Deja url vacio si usas provider.", "url", "provider"))
+            .put(tool("cloudflare_accounts", "Gestiona las cuentas de Cloudflare Workers AI (/sdcard/Stryker/cuentas_cf.txt) con claves visibles y categorizacion automatica. action: estado, agregar, forzar, resetear.", "action", "nombre", "account_id", "token"))
         .put(tool("open_web", "Muestra una página web navegable dentro del panel del chat. Úsala para cualquier sitio web", "url"))
             .put(tool("play_youtube", "Busca en YouTube una canción o video y lo reproduce en el panel. Úsala siempre que el usuario pida poner, buscar o reproducir música o videos; no uses run_command para eso. busqueda: artista y título", "busqueda"))
             .put(tool("player_window", "Cambia el reproductor. orden: grande, pequeno, completo (todo el ancho), ancho N (220 a 400), alto N (110 a 500), mover X Y (mover 0 0 es arriba, mover 0 500 es abajo), flotar, anclar (volver al chat), cerrar", "orden"));
@@ -316,6 +317,13 @@ final class Tools {
                 return "Orden enviada al reproductor. Si no hay nada abierto en el panel, no cambia nada.";
             }
             case "my_rules": return editRules(a.getString("accion"), a.optString("buscar", ""), a.optString("texto", ""));
+            case "cloudflare_accounts": {
+                String act = a.optString("action", "estado").trim().toLowerCase();
+                if (act.equals("agregar")) return CloudflareRotator.agregar(a.optString("nombre", "CF"), a.optString("account_id", ""), a.optString("token", ""));
+                if (act.equals("forzar")) return CloudflareRotator.forzarCuenta(a.optString("nombre", ""));
+                if (act.equals("resetear")) return CloudflareRotator.resetear();
+                return CloudflareRotator.estado();
+            }
             case "open_auth": {
                 String url = a.optString("url", "").trim();
                 int prov = a.optInt("provider", 8);
