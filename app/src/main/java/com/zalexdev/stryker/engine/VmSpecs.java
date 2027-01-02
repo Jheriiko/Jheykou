@@ -37,7 +37,7 @@ public final class VmSpecs {
     public static final int DEFAULT_CPUS = 4;
     public static final int DEFAULT_RAM_MB = 4096;
     public static final int MIN_RAM_MB = 512;
-    public static final int MIN_DISK_GB = 8;
+    public static final int MIN_DISK_GB = 20;
     public static final int FLOOR_DISK_GB = 1;
     public static final int MAX_DISK_GB = 1024;
     public static final long DISK_RESERVE_BYTES = 2L * 1024L * 1024L * 1024L;
